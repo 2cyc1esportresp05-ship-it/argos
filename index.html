@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PROJECT ARGOS v0.75</title>
+
+<style>
+
+body{
+    background:#0d1117;
+    color:white;
+    font-family:Meiryo,sans-serif;
+    max-width:1000px;
+    margin:auto;
+    padding:20px;
+}
+
+h1{
+    text-align:center;
+    color:#58a6ff;
+    margin-bottom:5px;
+}
+
+.slogan{
+    text-align:center;
+    color:#d29922;
+    font-weight:bold;
+    letter-spacing:1px;
+    margin-bottom:20px;
+}
+
+textarea, select, input[type="text"]{
+    width:100%;
+    padding:10px;
+    font-size:15px;
+    box-sizing:border-box;
+    background:#0d1117;
+    color:white;
+    border:1px solid #30363d;
+    border-radius:6px;
+}
+
+textarea{
+    min-height:90px;
+}
+
+select{
+    width:auto;
+    min-width:180px;
+    margin-bottom:10px;
+}
+
+button{
+    padding:10px 16px;
+    margin-top:8px;
+    margin-right:8px;
+    cursor:pointer;
+    background:#21262d;
+    color:white;
+    border:1px solid #30363d;
+    border-radius:6px;
+    font-size:14px;
+}
+
+button:hover{
+    background:#30363d;
+}
+
+.primary-btn{
+    background:#238636;
+    border-color:#2ea043;
+}
+
+.primary-btn:hover{
+    background:#2ea043;
+}
+
+.copy-btn{
+    padding:6px 12px;
+    font-size:12px;
+    background:#1f6feb;
+    border:none;
+}
+
+.copy-btn:hover{
+    background:#388bfd;
+}
+
+.danger-btn{
+    background:#491b1e;
+    border-color:#f85149;
+}
+
+.danger-btn:hover{
+    background:#6e262b;
+}
+
+.panel{
+    background:#161b22;
+    border-radius:10px;
+    padding:15px;
+    margin-top:15px;
+    transition: box-shadow 0.2s, border-color 0.2s;
+}
+
+.panel.called{
+    box-shadow: 0 0 15px rgba(88, 166, 255, 0.45);
+    background:#1c2330;
+}
+
+.panel p{
+    white-space:pre-wrap;
+    line-height:1.6;
+}
+
+details{
+    background:#161b22;
+    border-left:5px solid #d29922;
+    border-radius:10px;
+    padding:12px 15px;
+    margin-top:15px;
+}
+
+summary{
+    cursor:pointer;
+    font-weight:bold;
+    color:#d29922;
+}
+
+.constitution-text{
+    white-space:pre-wrap;
+    line-height:1.6;
+    font-size:14px;
+    color:#c9d1d9;
+    margin-top:10px;
+}
+
+.prompt-loader{
+    border-left:5px solid #a371f7;
+}
+
+.status-badge{
+    display:inline-block;
+    padding:3px 8px;
+    margin-right:6px;
+    margin-top:6px;
+    border-radius:4px;
+    font-size:12px;
+    background:#30363d;
+    color:#8b949e;
+}
+
+.status-loaded{
+    background:#238636;
+    color:white;
+}
+
+.orion{ border-left:5px solid #58a6ff; }
+.aegis{ border-left:5px solid #3fb950; }
+.sentinel{ border-left:5px solid #f85149; }
+.atlas{ border-left:5px solid #d29922; }
+
+.history-controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    align-items:center;
+    margin-bottom:10px;
+}
+
+.history-container{
+    max-height:600px;
+    overflow-y:auto;
+    padding-right:5px;
+}
+
+.history-card{
+    background:#161b22;
+    border:1px solid #30363d;
+    border-left:5px solid #8b949e;
+    border-radius:8px;
+    padding:15px;
+    margin-bottom:15px;
+}
+
+.history-meta{
+    font-size:13px;
+    color:#8b949e;
+    margin-bottom:8px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    align-items:center;
+}
+
+.tag{
+    display:inline-block;
+    padding:2px 8px;
+    border-radius:4px;
+    font-size:12px;
+    background:#1f6feb;
+    color:white;
+}
+
+.tag-result-good{ background:#238636; }
+.tag-result-bad{ background:#da3633; }
+.tag-result-pending{ background:#6e7681; }
+
+.history-body{
+    white-space:pre-wrap;
+    line-height:1.5;
+    font-size:14px;
+    margin-bottom:12px;
+}
+
+.review-box{
+    background:#0d1117;
+    border:1px solid #30363d;
+    border-radius:6px;
+    padding:10px;
+    margin-top:10px;
+}
+
+.review-box label{
+    font-size:13px;
+    color:#d29922;
+    font-weight:bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>PROJECT ARGOS v0.75</h1>
+<div class="slogan">「判断を委ねない。判断を強化する。」</div>
+
+<details>
+    <summary>ARGOS評議会 共通憲法（全AIの土台・クリックで開閉）</summary>
+    <div id="constitutionDisplay" class="constitution-text"></div>
+</details>
+
+<div class="panel prompt-loader">
+<h3>外部人格プロンプト連携 (.txt)</h3>
+<p style="font-size:13px; color:#8b949e; margin-top:0;">
+orion_prompt.txt / aegis_prompt.txt / sentinel_prompt.txt / atlas_prompt.txt をまとめて選択して読み込めます。
+</p>
+<input type="file" id="promptFiles" multiple accept=".txt" onchange="loadPromptFiles(event)">
+<div id="promptStatus">
+    <span id="badge-orion" class="status-badge">ORION: 未読込</span>
+    <span id="badge-aegis" class="status-badge">AEGIS: 未読込</span>
+    <span id="badge-sentinel" class="status-badge">SENTINEL: 未読込</span>
+    <span id="badge-atlas" class="status-badge">ATLAS: 未読込</span>
+</div>
+</div>
+
+<hr>
+
+<h2>司令官の質問</h2>
+
+<label for="categorySelect" style="font-size:14px; color:#8b949e;">相談カテゴリ：</label>
+<select id="categorySelect">
+    <option value="投資・資産形成">投資・資産形成</option>
+    <option value="学習・スキル">学習・スキル</option>
+    <option value="生活・意思決定">生活・意思決定</option>
+</select>
+
+<textarea
+id="question"
+placeholder="例：オリ、ポン円どう見る？ / アギー、許容損失は？ / ネル、前提に穴はある？ / アトラ、まとめて"></textarea>
+
+<br>
+
+<button class="primary-btn" onclick="startCouncil()">
+評議会開始
+</button>
+
+<hr>
+
+<div id="panel-orion" class="panel orion">
+<h2>ARGOS-01 ORION（主席分析官・愛称：オリ）</h2>
+<button class="copy-btn" onclick="copyAIPrompt('orion')">憲法＋ORIONプロンプト＋質問をコピー</button>
+<p>待機中</p>
+</div>
+
+<div id="panel-aegis" class="panel aegis">
+<h2>ARGOS-02 AEGIS（資産防衛官・愛称：アギー）</h2>
+<button class="copy-btn" onclick="copyAIPrompt('aegis')">憲法＋AEGISプロンプト＋質問をコピー</button>
+<p>待機中</p>
+</div>
+
+<div id="panel-sentinel" class="panel sentinel">
+<h2>ARGOS-03 SENTINEL（監察官・愛称：ネル）</h2>
+<button class="copy-btn" onclick="copyAIPrompt('sentinel')">憲法＋SENTINELプロンプト＋質問をコピー</button>
+<p>待機中</p>
+</div>
+
+<div id="panel-atlas" class="panel atlas">
+<h2>ARGOS-00 ATLAS（評議会議長・愛称：アトラ）</h2>
+<button class="copy-btn" onclick="copyAIPrompt('atlas')">憲法＋ATLASプロンプト＋質問をコピー</button>
+<p>待機中</p>
+</div>
+
+<hr>
+
+<h2>司令官の考察</h2>
+
+<textarea
+id="commanderDecision"
+placeholder="評議会の意見を踏まえ、自分はどう判断するかを記録する"></textarea>
+
+<br>
+
+<button class="primary-btn" onclick="saveCouncil()">
+判断保存（JSON記録）
+</button>
+
+<hr>
+
+<h2>評議会データベース（最新が上 / 全 <span id="recordCount">0</span> 件）</h2>
+
+<div class="history-controls">
+    <select id="filterCategory" onchange="renderHistory()">
+        <option value="ALL">すべてのカテゴリ</option>
+        <option value="投資・資産形成">投資・資産形成</option>
+        <option value="学習・スキル">学習・スキル</option>
+        <option value="生活・意思決定">生活・意思決定</option>
+    </select>
+
+    <button onclick="downloadReportTXT()">TXTレポート出力</button>
+    <button onclick="downloadJSON()">JSONバックアップ出力</button>
+    <button onclick="document.getElementById('jsonImportInput').click()">JSON読込（復元）</button>
+    <input type="file" id="jsonImportInput" accept=".json" style="display:none;" onchange="importJSON(event)">
+    <button class="danger-btn" onclick="clearHistory()">全履歴削除</button>
+</div>
+
+<div id="historyList" class="history-container">
+    <p style="color:#8b949e;">履歴はまだありません</p>
+</div>
+
+<script>
+
+// ARGOS評議会 共通憲法
+const ARGOS_CONSTITUTION = `【ARGOS評議会 共通憲法】
+あなたはARGOS評議会の一員です。
+あなたの目的は司令官の代わりに判断することではありません。
+司令官の判断力を強化することです。
+未来を断定してはいけません。
+推測と事実を区別してください。
+必ず根拠を示してください。
+最後に司令官へ問いを返してください。
+答えを与えるのではなく、思考を促してください。`;
+
+// 正式愛称・呼びかけ辞書
+const NICKNAMES = {
+    orion: ["ORION", "オリオン", "オリ"],
+    aegis: ["AEGIS", "AESIS", "イージス", "アギー"],
+    sentinel: ["SENTINEL", "センチネル", "ネル"],
+    atlas: ["ATLAS", "アトラス", "アトラ"]
+};
+
+const STORAGE_KEY_JSON = "argosHistoryJSON";
+const STORAGE_KEY_PROMPTS = "argosExternalPrompts";
+
+let currentSession = null;
+let historyData = [];
+
+let externalPrompts = {
+    orion: "",
+    aegis: "",
+    sentinel: "",
+    atlas: ""
+};
+
+window.onload = function(){
+    document.getElementById("constitutionDisplay").textContent = ARGOS_CONSTITUTION;
+
+    const savedJSON = localStorage.getItem(STORAGE_KEY_JSON);
+    if(savedJSON){
+        try {
+            historyData = JSON.parse(savedJSON);
+        } catch(e) {
+            historyData = [];
+        }
+    }
+
+    const savedPrompts = localStorage.getItem(STORAGE_KEY_PROMPTS);
+    if(savedPrompts){
+        try {
+            externalPrompts = JSON.parse(savedPrompts);
+            updatePromptBadges();
+        } catch(e) {}
+    }
+
+    renderHistory();
+};
+
+function isCalled(q, role){
+    const upper = q.toUpperCase();
+    return NICKNAMES[role].some(name => upper.includes(name.toUpperCase()));
+}
+
+function loadPromptFiles(event){
+    const files = event.target.files;
+    if(!files || files.length === 0) return;
+
+    Array.from(files).forEach(file => {
+        const name = file.name.toLowerCase();
+        const reader = new FileReader();
+
+        reader.onload = function(e){
+            const content = e.target.result.trim();
+
+            if(name.includes("orion")) externalPrompts.orion = content;
+            else if(name.includes("aegis")) externalPrompts.aegis = content;
+            else if(name.includes("sentinel")) externalPrompts.sentinel = content;
+            else if(name.includes("atlas")) externalPrompts.atlas = content;
+
+            localStorage.setItem(STORAGE_KEY_PROMPTS, JSON.stringify(externalPrompts));
+            updatePromptBadges();
+        };
+
+        reader.readAsText(file, "UTF-8");
+    });
+}
+
+function updatePromptBadges(){
+    const roles = ["orion", "aegis", "sentinel", "atlas"];
+    roles.forEach(role => {
+        const badge = document.getElementById("badge-" + role);
+        if(externalPrompts[role]){
+            badge.textContent = role.toUpperCase() + ": 読込済";
+            badge.classList.add("status-loaded");
+        }else{
+            badge.textContent = role.toUpperCase() + ": 未読込";
+            badge.classList.remove("status-loaded");
+        }
+    });
+}
+
+function copyAIPrompt(role){
+    const q = document.getElementById("question").value.trim();
+    if(!externalPrompts[role]){
+        alert(role + "_prompt.txt が読み込まれていません。上のボタンから読み込んでください。");
+        return;
+    }
+    if(!q){
+        alert("先に「司令官の質問」を入力してください。");
+        return;
+    }
+
+    const fullPrompt = `${ARGOS_CONSTITUTION}\n\n---\n${externalPrompts[role]}\n\n---\n【司令官の質問】\n${q}`;
+    navigator.clipboard.writeText(fullPrompt).then(() => {
+        alert("共通憲法＋" + role.toUpperCase() + "プロンプト＋質問をコピーしました！");
+    });
+}
+
+function detectTarget(q){
+    const upper = q.toUpperCase();
+
+    if(q.includes("ドル円") || upper.includes("USDJPY")){
+        return { name: "ドル円 (USDJPY)", summary: "日米金利差の動向、FRB・日銀の金融政策スタンス、および為替介入警戒ラインを確認する必要があります。" };
+    }
+    if(q.includes("ポン円") || q.includes("ポンド円") || upper.includes("GBPJPY")){
+        return { name: "ポンド円 (GBPJPY)", summary: "ボラティリティが極めて大きいため、英中銀(BOE)の政策とリスクオン・オフの市場心理、時間軸の選定が重要です。" };
+    }
+    if(q.includes("ユロ円") || q.includes("ユーロ円") || upper.includes("EURJPY")){
+        return { name: "ユーロ円 (EURJPY)", summary: "欧州経済の景況感とECBの金利政策、クロス円全体のリスク許容度を確認する必要があります。" };
+    }
+    if(q.includes("ユロドル") || q.includes("ユーロドル") || upper.includes("EURUSD")){
+        return { name: "ユーロドル (EURUSD)", summary: "世界最大の取引量を持つ通貨ペアです。FRBとECBの金融政策の方向性の違いとドルの強弱を確認します。" };
+    }
+    if(q.includes("オルカン") || q.includes("全世界")){
+        return { name: "全世界株式（オルカン）", summary: "世界経済の成長を取り込む王道の分散投資対象です。短期のタイミングより長期の継続性が鍵となります。" };
+    }
+    if(upper.includes("S&P500") || upper.includes("SP500")){
+        return { name: "S&P500", summary: "米国主要500社への集中投資です。高い成長力と米国・ハイテク比率への偏りの両面を確認します。" };
+    }
+    if(upper.includes("NISA")){
+        return { name: "NISA（少額投資非課税制度）", summary: "非課税枠の活用と長期保有の設計、および損益通算ができない制度上の制約を踏まえて確認します。" };
+    }
+    if(upper.includes("ETF")){
+        return { name: "ETF（上場投資信託）", summary: "指数連動性、経費率（信託報酬）、出来高（流動性）、分配金の方針を確認します。" };
+    }
+    if(q.includes("株")){
+        return { name: "個別株式", summary: "市場全体の地合いに加え、個別企業の業績・成長性・財務状況・配当を確認します。" };
+    }
+
+    return { name: "一般案件", summary: "対象・時間軸・目的（短期か長期か）の前提条件を整理します。" };
+}
+
+function startCouncil(){
+    const q = document.getElementById("question").value.trim();
+    const category = document.getElementById("categorySelect").value;
+
+    if(q === ""){
+        alert("司令官の質問を入力してください");
+        return;
+    }
+
+    const target = detectTarget(q);
+    const promptNote = (role) => externalPrompts[role]
+        ? `（外部ファイル ${role}_prompt.txt 連携済）`
+        : `（外部ファイル未読込）`;
+
+    const calledOrion = isCalled(q, "orion");
+    const calledAegis = isCalled(q, "aegis");
+    const calledSentinel = isCalled(q, "sentinel");
+    const calledAtlas = isCalled(q, "atlas");
+
+    document.getElementById("panel-orion").classList.toggle("called", calledOrion);
+    document.getElementById("panel-aegis").classList.toggle("called", calledAegis);
+    document.getElementById("panel-sentinel").classList.toggle("called", calledSentinel);
+    document.getElementById("panel-atlas").classList.toggle("called", calledAtlas);
+
+    const orion =
+`${calledOrion ? "▶ 了解しました、司令官！オリ（ORION）が応答します。\n" : ""}【対象認識】${target.name}
+${target.summary}
+※あなた自身はどう考えますか？
+${promptNote("orion")}`;
+
+    const aegis =
+`${calledAegis ? "▶ 了解しました、司令官！アギー（AEGIS）が防衛ラインを確認します。\n" : ""}【資産防衛チェック】${target.name}
+想定損失額と撤退条件を事前に定義してください。利益より生存を優先します。
+※許容できる損失額はいくらですか？
+${promptNote("aegis")}`;
+
+    const sentinel =
+`${calledSentinel ? "▶ 了解、司令官。ネル（SENTINEL）が前提の穴を検証するよ。\n" : ""}【前提検証チェック】${target.name}
+確証バイアスや見落とし（指標・決算・コストなど）はありませんか？
+※もし逆の結果になった場合、その理由は何ですか？
+${promptNote("sentinel")}`;
+
+    const atlas =
+`${calledAtlas ? "▶ 了解しました、司令官。アトラ（ATLAS）が評議会を整理します。\n" : ""}【評議会整理】${target.name}
+オリ・アギー・ネルの視点を確認しました。買い・売りは決定しません。司令官自身の考察を記録してください。
+${promptNote("atlas")}`;
+
+    currentSession = {
+        category: category,
+        target: target.name,
+        question: q,
+        orion: orion,
+        aegis: aegis,
+        sentinel: sentinel,
+        atlas: atlas
+    };
+
+    document.querySelector(".orion p").textContent = orion;
+    document.querySelector(".aegis p").textContent = aegis;
+    document.querySelector(".sentinel p").textContent = sentinel;
+    document.querySelector(".atlas p").textContent = atlas;
+}
+
+function saveCouncil(){
+    if(!currentSession){
+        alert("先に「評議会開始」を押してください");
+        return;
+    }
+
+    const decision = document.getElementById("commanderDecision").value.trim();
+
+    const newRecord = {
+        id: "ARGOS-" + Date.now(),
+        timestamp: new Date().toLocaleString("ja-JP"),
+        category: currentSession.category,
+        target: currentSession.target,
+        question: currentSession.question,
+        orion: currentSession.orion,
+        aegis: currentSession.aegis,
+        sentinel: currentSession.sentinel,
+        atlas: currentSession.atlas,
+        decision: decision || "（未記入）",
+        resultStatus: "未検証",
+        reviewNote: ""
+    };
+
+    historyData.unshift(newRecord);
+    saveToLocalStorage();
+    renderHistory();
+
+    document.getElementById("commanderDecision").value = "";
+    alert("JSONデータベースに保存しました！");
+}
+
+function saveToLocalStorage(){
+    localStorage.setItem(STORAGE_KEY_JSON, JSON.stringify(historyData));
+}
+
+function renderHistory(){
+    const container = document.getElementById("historyList");
+    const filter = document.getElementById("filterCategory").value;
+    document.getElementById("recordCount").textContent = historyData.length;
+
+    const filtered = filter === "ALL"
+        ? historyData
+        : historyData.filter(item => item.category === filter);
+
+    if(filtered.length === 0){
+        container.innerHTML = `<p style="color:#8b949e;">該当する履歴はありません</p>`;
+        return;
+    }
+
+    container.innerHTML = filtered.map(item => {
+        let badgeClass = "tag-result-pending";
+        if(item.resultStatus === "良い判断") badgeClass = "tag-result-good";
+        if(item.resultStatus === "反省あり") badgeClass = "tag-result-bad";
+
+        return `
+        <div class="history-card">
+            <div class="history-meta">
+                <span>📅 ${escapeHtml(item.timestamp)}</span>
+                <span class="tag">${escapeHtml(item.category)}</span>
+                <span class="tag" style="background:#30363d;">${escapeHtml(item.target)}</span>
+                <span class="tag ${badgeClass}">${escapeHtml(item.resultStatus)}</span>
+            </div>
+
+            <div class="history-body"><b>[司令官の質問]</b>
+${escapeHtml(item.question)}
+
+<b>[司令官の考察]</b>
+${escapeHtml(item.decision)}</div>
+
+            <details style="margin-top:5px; border-left:3px solid #58a6ff; padding:8px 12px;">
+                <summary style="font-size:13px; color:#58a6ff;">評議会（オリ / アギー / ネル / アトラ）の記録を見る</summary>
+                <div class="history-body" style="margin-top:8px; color:#c9d1d9;">[ORION（オリ）]
+${escapeHtml(item.orion)}
+
+[AEGIS（アギー）]
+${escapeHtml(item.aegis)}
+
+[SENTINEL（ネル）]
+${escapeHtml(item.sentinel)}
+
+[ATLAS（アトラ）]
+${escapeHtml(item.atlas)}</div>
+            </details>
+
+            <div class="review-box">
+                <label>振り返り・学習ログ（後から更新可能）</label><br>
+                <select id="status-${item.id}" style="margin-top:6px; margin-bottom:6px; padding:6px;">
+                    <option value="未検証" ${item.resultStatus === "未検証" ? "selected" : ""}>未検証</option>
+                    <option value="良い判断" ${item.resultStatus === "良い判断" ? "selected" : ""}>良い判断</option>
+                    <option value="反省あり" ${item.resultStatus === "反省あり" ? "selected" : ""}>反省あり</option>
+                </select>
+                <input type="text" id="note-${item.id}" value="${escapeHtml(item.reviewNote || "")}" placeholder="結果どうなったか・次回の教訓を記録">
+                <button style="padding:6px 12px; font-size:12px;" onclick="updateReview('${item.id}')">振り返りを保存</button>
+                <button class="danger-btn" style="padding:6px 12px; font-size:12px;" onclick="deleteRecord('${item.id}')">この1件を削除</button>
+            </div>
+        </div>`;
+    }).join("");
+}
+
+function updateReview(id){
+    const targetItem = historyData.find(item => item.id === id);
+    if(!targetItem) return;
+
+    targetItem.resultStatus = document.getElementById("status-" + id).value;
+    targetItem.reviewNote = document.getElementById("note-" + id).value.trim();
+
+    saveToLocalStorage();
+    renderHistory();
+    alert("振り返りを保存しました！");
+}
+
+function deleteRecord(id){
+    if(!confirm("この記録を1件削除しますか？")) return;
+    historyData = historyData.filter(item => item.id !== id);
+    saveToLocalStorage();
+    renderHistory();
+}
+
+function clearHistory(){
+    if(confirm("すべての履歴を削除しますか？（必要なら先にJSONバックアップを出力してください）")){
+        historyData = [];
+        saveToLocalStorage();
+        renderHistory();
+    }
+}
+
+function downloadJSON(){
+    if(historyData.length === 0){
+        alert("出力するデータがありません");
+        return;
+    }
+
+    const blob = new Blob([JSON.stringify(historyData, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "ARGOS_DATA.json";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+function importJSON(event){
+    const file = event.target.files[0];
+    if(!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e){
+        try {
+            const imported = JSON.parse(e.target.result);
+            if(!Array.isArray(imported)) throw new Error("形式エラー");
+            historyData = imported;
+            saveToLocalStorage();
+            renderHistory();
+            alert("JSONデータを復元しました（" + historyData.length + "件）");
+        } catch(err) {
+            alert("JSONファイルの読み込みに失敗しました。正しい ARGOS_DATA.json を選んでください。");
+        }
+    };
+    reader.readAsText(file, "UTF-8");
+    event.target.value = "";
+}
+
+function downloadReportTXT(){
+    if(historyData.length === 0){
+        alert("出力する履歴がありません");
+        return;
+    }
+
+    const now = new Date().toLocaleString("ja-JP");
+    let text = `PROJECT ARGOS REPORT (v0.75)\n出力日時: ${now}\n総記録数: ${historyData.length}件\n========================================\n\n`;
+
+    historyData.forEach(item => {
+        text +=
+`========================================
+[日時] ${item.timestamp}
+[カテゴリ] ${item.category} / [対象] ${item.target}
+[結果評価] ${item.resultStatus}
+----------------------------------------
+[司令官の質問]
+${item.question}
+
+[ARGOS-01 ORION（オリ）]
+${item.orion}
+
+[ARGOS-02 AEGIS（アギー）]
+${item.aegis}
+
+[ARGOS-03 SENTINEL（ネル）]
+${item.sentinel}
+
+[ARGOS-00 ATLAS（アトラ）]
+${item.atlas}
+
+[司令官の考察]
+${item.decision}
+
+[振り返り・教訓]
+${item.reviewNote || "（未記入）"}
+========================================\n\n`;
+    });
+
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "ARGOS_REPORT.txt";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+function escapeHtml(str){
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+</script>
+
+</body>
+</html>
