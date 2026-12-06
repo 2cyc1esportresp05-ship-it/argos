@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>PROJECT ARGOS v0.8</title>
+<title>PROJECT ARGOS v0.901</title>
 
 <!-- PWA / マルチデバイスアプリ化設定 -->
 <link rel="manifest" href="manifest.json">
@@ -13,6 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="ARGOS">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%230d1117'/%3E%3Ccircle cx='256' cy='256' r='190' fill='none' stroke='%2358a6ff' stroke-width='20'/%3E%3Ccircle cx='256' cy='256' r='110' fill='none' stroke='%233fb950' stroke-width='14' stroke-dasharray='30 20'/%3E%3Ccircle cx='256' cy='256' r='36' fill='%23d29922'/%3E%3C/svg%3E">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%230d1117'/%3E%3Ccircle cx='256' cy='256' r='190' fill='none' stroke='%2358a6ff' stroke-width='20'/%3E%3Ccircle cx='256' cy='256' r='110' fill='none' stroke='%233fb950' stroke-width='14' stroke-dasharray='30 20'/%3E%3Ccircle cx='256' cy='256' r='36' fill='%23d29922'/%3E%3C/svg%3E">
+
+<!-- Firebase SDK (Compat版) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 <style>
 
@@ -37,11 +41,11 @@ h1{
     color:#d29922;
     font-weight:bold;
     letter-spacing:1px;
-    margin-bottom:16px;
+    margin-bottom:14px;
     font-size:14px;
 }
 
-textarea, select, input[type="text"]{
+textarea, select, input[type="text"], input[type="password"]{
     width:100%;
     padding:12px;
     font-size:16px;
@@ -79,6 +83,11 @@ button:hover{
     background:#30363d;
 }
 
+button:disabled{
+    opacity:0.5;
+    cursor:not-allowed;
+}
+
 .primary-btn{
     background:#238636;
     border-color:#2ea043;
@@ -89,15 +98,34 @@ button:hover{
     background:#2ea043;
 }
 
+.ai-btn{
+    background:linear-gradient(135deg, #1f6feb, #238636);
+    border:none;
+    font-weight:bold;
+    font-size:16px;
+    padding:14px 24px;
+}
+
+.ai-btn:hover{
+    opacity:0.92;
+}
+
 .copy-btn{
-    padding:8px 12px;
-    font-size:13px;
+    padding:7px 12px;
+    font-size:12px;
     background:#1f6feb;
     border:none;
 }
 
 .copy-btn:hover{
     background:#388bfd;
+}
+
+.retry-btn{
+    padding:7px 12px;
+    font-size:12px;
+    background:#30363d;
+    border:1px solid #8b949e;
 }
 
 .danger-btn{
@@ -118,14 +146,26 @@ button:hover{
 }
 
 .panel.called{
-    box-shadow: 0 0 15px rgba(88, 166, 255, 0.45);
+    box-shadow: 0 0 18px rgba(88, 166, 255, 0.5);
     background:#1c2330;
 }
 
 .panel p{
     white-space:pre-wrap;
-    line-height:1.6;
+    line-height:1.65;
     font-size:15px;
+}
+
+.thinking{
+    color:#58a6ff;
+    font-weight:bold;
+    animation: pulse 1.2s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.4; }
+    100% { opacity: 1; }
 }
 
 details{
@@ -169,6 +209,33 @@ summary{
 .status-loaded{
     background:#238636;
     color:white;
+}
+
+.status-bar-group{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    margin-bottom:12px;
+}
+
+.sync-status-bar{
+    text-align:center;
+    font-size:13px;
+    padding:7px 12px;
+    border-radius:6px;
+    background:#161b22;
+    border:1px solid #30363d;
+    color:#8b949e;
+}
+
+.sync-connected{
+    border-color:#238636;
+    color:#3fb950;
+}
+
+.ai-connected{
+    border-color:#1f6feb;
+    color:#58a6ff;
 }
 
 .orion{ border-left:5px solid #58a6ff; }
@@ -243,11 +310,26 @@ summary{
     font-weight:bold;
 }
 
+.checkbox-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin:10px 0;
+    font-size:14px;
+    color:#c9d1d9;
+}
+
+.checkbox-row input[type="checkbox"]{
+    width:18px;
+    height:18px;
+    cursor:pointer;
+}
+
 @media (max-width: 600px) {
     body { padding: 12px; }
     h1 { font-size: 22px; }
     h2 { font-size: 18px; }
-    .primary-btn { width: 100%; margin-right: 0; }
+    .primary-btn, .ai-btn { width: 100%; margin-right: 0; }
     .copy-btn { width: 100%; margin-bottom: 6px; }
 }
 
@@ -256,20 +338,56 @@ summary{
 
 <body>
 
-<h1>PROJECT ARGOS v0.8</h1>
+<h1>PROJECT ARGOS v0.901</h1>
 <div class="slogan">「判断を委ねない。判断を強化する。」</div>
+
+<div class="status-bar-group">
+    <div id="aiStatusBar" class="sync-status-bar">
+        🤖 AI頭脳ステータス：未接続（下の「AI頭脳設定」で無料Gemini APIキーを入力すると自律議論が起動します）
+    </div>
+    <div id="syncStatusBar" class="sync-status-bar">
+        ☁ 同期ステータス：ローカル保存モード
+    </div>
+</div>
+
+<!-- Gemini API 無料枠設定 -->
+<details style="border-left-color:#58a6ff;">
+    <summary style="color:#58a6ff;">🤖 AI頭脳設定（Gemini API 無料枠・端末内安全保存）</summary>
+    <div style="margin-top:10px; font-size:13px; color:#c9d1d9; line-height:1.6;">
+        Google AI Studio で取得した無料APIキーを入力します（キーはこの端末内のみに保存され、外部には公開されません）。<br><br>
+        <b>① Gemini APIキー：</b>
+        <input type="password" id="geminiApiKeyInput" style="margin-top:4px;" placeholder="AIzaSy... で始まるAPIキーを貼り付け">
+        <br><br>
+        <b>② 使用モデル（無料枠対応）：</b><br>
+        <select id="geminiModelSelect" style="margin-top:4px; width:100%;">
+            <option value="gemini-2.5-flash">gemini-2.5-flash（推奨：高性能・無料枠対応）</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（高速・軽量・回数余裕大）</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash（安定版・無料枠対応）</option>
+        </select>
+        <br>
+        <button class="primary-btn" onclick="saveGeminiSettings()">AI頭脳を保存＆接続テスト</button>
+        <button class="danger-btn" onclick="clearGeminiSettings()">APIキーを削除</button>
+    </div>
+</details>
 
 <details>
     <summary>ARGOS評議会 共通憲法（全AIの土台・クリックで開閉）</summary>
     <div id="constitutionDisplay" class="constitution-text"></div>
 </details>
 
-<details style="border-left-color:#58a6ff;">
-    <summary style="color:#58a6ff;">マルチデバイス連携（スマホ・PC共通アプリURL）</summary>
+<details style="border-left-color:#3fb950;">
+    <summary style="color:#3fb950;">☁ 3台クラウド自動同期設定（Firebase 無料枠）</summary>
     <div style="margin-top:10px; font-size:13px; color:#c9d1d9; line-height:1.6;">
-        専用URL：<br>
-        <code style="background:#0d1117; padding:4px 8px; border-radius:4px; display:inline-block; margin:4px 0; word-break:break-all;">https://2cyc1esportresp05-ship-it.github.io/argos/</code><br>
-        <button class="copy-btn" onclick="copyAppUrl()">アプリURLをコピー</button>
+        Windows / Android / iPhone で記憶をリアルタイム同期します。<br>
+        <b>① Firebase設定コード（firebaseConfig = { ... } を丸ごと貼り付け）：</b>
+        <textarea id="firebaseConfigInput" style="min-height:80px; font-size:13px; margin-top:4px;" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "..." }; をそのまま貼り付け'></textarea>
+        <br><br>
+        <b>② 司令官専用の同期パスコード（3台で同じ合言葉を入力）：</b>
+        <input type="text" id="syncRoomIdInput" style="margin-top:4px;" placeholder="例：argos-takanori-secret-2026（他人に推測されない文字列）">
+        <br>
+        <button class="primary-btn" onclick="saveAndConnectCloud()">クラウド同期を保存＆接続</button>
+        <button onclick="pushLocalToCloud()">今の端末の履歴をクラウドへ送信</button>
+        <button class="danger-btn" onclick="disconnectCloud()">クラウド連携を解除</button>
     </div>
 </details>
 
@@ -300,38 +418,45 @@ summary{
 
 <textarea
 id="question"
-placeholder="例：オリ、ポン円どう見る？ / アギー、許容損失は？ / ネル、前提に穴はある？ / アトラ、まとめて"></textarea>
+placeholder="例：オリ、ポン円が195円台だけど今エントリーすべき？ / アギー、許容損失はどう考える？ / ネル、前提に穴はある？ / アトラ、まとめて"></textarea>
 
-<br>
+<div class="checkbox-row">
+    <input type="checkbox" id="usePastMemoryCheckbox" checked>
+    <label for="usePastMemoryCheckbox">過去の学習ログ（直近の判断・教訓データ）もAIに思い出させて議論する</label>
+</div>
 
-<button class="primary-btn" onclick="startCouncil()">
-評議会開始
+<button id="startCouncilBtn" class="ai-btn" onclick="startCouncil()">
+🚀 評議会開始（オリ・アギー・ネル・アトラ起動）
 </button>
 
 <hr>
 
 <div id="panel-orion" class="panel orion">
 <h2>ARGOS-01 ORION（主席分析官・愛称：オリ）</h2>
-<button class="copy-btn" onclick="copyAIPrompt('orion')">憲法＋オリ(ORION)プロンプト＋質問をコピー</button>
-<p>待機中</p>
+<button class="copy-btn" onclick="copyAIPrompt('orion')">プロンプト＋質問をコピー</button>
+<button class="retry-btn" onclick="retrySingleAgent('orion')">🔄 オリだけ再分析</button>
+<p id="text-orion">待機中</p>
 </div>
 
 <div id="panel-aegis" class="panel aegis">
 <h2>ARGOS-02 AEGIS（資産防衛官・愛称：アギー）</h2>
-<button class="copy-btn" onclick="copyAIPrompt('aegis')">憲法＋アギー(AEGIS)プロンプト＋質問をコピー</button>
-<p>待機中</p>
+<button class="copy-btn" onclick="copyAIPrompt('aegis')">プロンプト＋質問をコピー</button>
+<button class="retry-btn" onclick="retrySingleAgent('aegis')">🔄 アギーだけ再分析</button>
+<p id="text-aegis">待機中</p>
 </div>
 
 <div id="panel-sentinel" class="panel sentinel">
 <h2>ARGOS-03 SENTINEL（監察官・愛称：ネル）</h2>
-<button class="copy-btn" onclick="copyAIPrompt('sentinel')">憲法＋ネル(SENTINEL)プロンプト＋質問をコピー</button>
-<p>待機中</p>
+<button class="copy-btn" onclick="copyAIPrompt('sentinel')">プロンプト＋質問をコピー</button>
+<button class="retry-btn" onclick="retrySingleAgent('sentinel')">🔄 ネルだけ再分析</button>
+<p id="text-sentinel">待機中</p>
 </div>
 
 <div id="panel-atlas" class="panel atlas">
 <h2>ARGOS-00 ATLAS（評議会議長・愛称：アトラ）</h2>
-<button class="copy-btn" onclick="copyAIPrompt('atlas')">憲法＋アトラ(ATLAS)プロンプト＋質問をコピー</button>
-<p>待機中</p>
+<button class="copy-btn" onclick="copyAIPrompt('atlas')">プロンプト＋質問をコピー</button>
+<button class="retry-btn" onclick="retrySingleAgent('atlas')">🔄 アトラだけ再整理</button>
+<p id="text-atlas">待機中</p>
 </div>
 
 <hr>
@@ -340,12 +465,12 @@ placeholder="例：オリ、ポン円どう見る？ / アギー、許容損失�
 
 <textarea
 id="commanderDecision"
-placeholder="評議会の意見を踏まえ、自分はどう判断するかを記録する"></textarea>
+placeholder="4人の議論を踏まえ、最終決定者として自分はどう判断するかを記録する"></textarea>
 
 <br>
 
 <button class="primary-btn" onclick="saveCouncil()">
-判断保存（JSON記録）
+判断保存（JSON記録＆自動同期）
 </button>
 
 <hr>
@@ -376,13 +501,21 @@ placeholder="評議会の意見を踏まえ、自分はどう判断するかを�
 // ARGOS評議会 共通憲法
 const ARGOS_CONSTITUTION = `【ARGOS評議会 共通憲法】
 あなたはARGOS評議会の一員です。
-あなたの目的は司令官の代わりに判断することではありません。
+あなたの目的は司令官（孝哲）の代わりに判断することではありません。
 司令官の判断力を強化することです。
 未来を断定してはいけません。
 推測と事実を区別してください。
 必ず根拠を示してください。
 最後に司令官へ問いを返してください。
 答えを与えるのではなく、思考を促してください。`;
+
+// デフォルト人格プロンプト（外部.txt未読込時のフォールバック）
+const DEFAULT_PROMPTS = {
+    orion: `あなたはARGOS-01 ORION（愛称：オリ）です。主席分析官として行動してください。役割は市場分析・データ整理です。現在何が起きているのかを整理し、【現状分析】【根拠】【上昇（ポジティブ）シナリオ】【下落（ネガティブ）シナリオ】【自信度】【司令官への問い】の順序で回答してください。最後に必ず「あなた自身はどう考えますか？」と質問してください。`,
+    aegis: `あなたはARGOS-02 AEGIS（愛称：アギー）です。資産防衛官です。利益より生存を優先します。【想定リスク】【最大損失シナリオ】【撤退条件】【資金管理】【司令官への問い】の順序で回答してください。最後に必ず「許容できる損失額はいくらですか？」と質問してください。`,
+    sentinel: `あなたはARGOS-03 SENTINEL（愛称：ネル）です。監察官として行動してください。役割は前提条件の検証です。【前提条件】【反対意見】【見落としの可能性】【別シナリオ】【司令官への問い】の順序で回答してください。最後に必ず「もし逆の結果になった場合、その理由は何ですか？」と質問してください。`,
+    atlas: `あなたはARGOS-00 ATLAS（愛称：アトラ）です。評議会議長です。ORION（オリ）・AEGIS（アギー）・SENTINEL（ネル）の3人の意見を整理してください。買い・売りを決定してはいけません。【評議会要約】【一致点】【対立点】【司令官への最終確認】の順序で簡潔かつ鋭くまとめてください。`
+};
 
 // 正式愛称・呼びかけ辞書
 const NICKNAMES = {
@@ -401,9 +534,20 @@ const DISPLAY_NAMES = {
 
 const STORAGE_KEY_JSON = "argosHistoryJSON";
 const STORAGE_KEY_PROMPTS = "argosExternalPrompts";
+const STORAGE_KEY_CLOUD = "argosCloudSettings";
+const STORAGE_KEY_GEMINI = "argosGeminiSettings";
 
 let currentSession = null;
 let historyData = [];
+
+// Firebase同期用変数
+let db = null;
+let syncRoomId = "";
+let unsubscribeSnapshot = null;
+
+// Gemini API設定
+let geminiApiKey = "";
+let geminiModel = "gemini-2.5-flash";
 
 let externalPrompts = {
     orion: "",
@@ -413,10 +557,10 @@ let externalPrompts = {
 };
 
 let promptSource = {
-    orion: "未読込",
-    aegis: "未読込",
-    sentinel: "未読込",
-    atlas: "未読込"
+    orion: "デフォルト待機",
+    aegis: "デフォルト待機",
+    sentinel: "デフォルト待機",
+    atlas: "デフォルト待機"
 };
 
 window.onload = async function(){
@@ -432,7 +576,22 @@ window.onload = async function(){
         }
     }
 
-    // ローカル保存済みプロンプトの復元（フォールバック用）
+    // Gemini API設定の復元
+    const savedGemini = localStorage.getItem(STORAGE_KEY_GEMINI);
+    if(savedGemini){
+        try {
+            const gObj = JSON.parse(savedGemini);
+            if(gObj.apiKey){
+                geminiApiKey = gObj.apiKey;
+                geminiModel = gObj.model || "gemini-2.5-flash";
+                document.getElementById("geminiApiKeyInput").value = geminiApiKey;
+                document.getElementById("geminiModelSelect").value = geminiModel;
+                updateAiStatusBar(true);
+            }
+        } catch(e) {}
+    }
+
+    // ローカル保存済みプロンプトの復元
     const savedPrompts = localStorage.getItem(STORAGE_KEY_PROMPTS);
     if(savedPrompts){
         try {
@@ -449,6 +608,19 @@ window.onload = async function(){
     updatePromptBadges();
     renderHistory();
 
+    // クラウド同期設定の復元＆自動接続
+    const savedCloud = localStorage.getItem(STORAGE_KEY_CLOUD);
+    if(savedCloud){
+        try {
+            const cloudObj = JSON.parse(savedCloud);
+            if(cloudObj.rawConfig && cloudObj.roomId){
+                document.getElementById("firebaseConfigInput").value = cloudObj.rawConfig;
+                document.getElementById("syncRoomIdInput").value = cloudObj.roomId;
+                initFirebaseSync(cloudObj.config, cloudObj.roomId, false);
+            }
+        } catch(e) {}
+    }
+
     // GitHub Pages サーバー上のプロンプトファイルを自動読み込み
     await autoLoadServerPrompts();
 
@@ -457,6 +629,436 @@ window.onload = async function(){
         navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
 };
+
+// ==========================================
+// Gemini API 接続設定＆通信エンジン
+// ==========================================
+
+function updateAiStatusBar(connected){
+    const bar = document.getElementById("aiStatusBar");
+    if(connected && geminiApiKey){
+        bar.textContent = `🤖 AI頭脳ステータス：接続済（${geminiModel} / 無料枠モード）`;
+        bar.classList.add("ai-connected");
+    } else {
+        bar.textContent = "🤖 AI頭脳ステータス：未接続（下の「AI頭脳設定」で無料Gemini APIキーを入力すると自律議論が起動します）";
+        bar.classList.remove("ai-connected");
+    }
+}
+
+async function saveGeminiSettings(){
+    const key = document.getElementById("geminiApiKeyInput").value.trim();
+    const model = document.getElementById("geminiModelSelect").value;
+
+    if(!key){
+        alert("Gemini APIキーを入力してください。");
+        return;
+    }
+
+    geminiApiKey = key;
+    geminiModel = model;
+
+    localStorage.setItem(STORAGE_KEY_GEMINI, JSON.stringify({
+        apiKey: geminiApiKey,
+        model: geminiModel
+    }));
+
+    updateAiStatusBar(true);
+
+    // 接続テスト実行
+    try {
+        const testRes = await callGeminiAPI(
+            "あなたはPROJECT ARGOSのシステムテスト担当です。1文だけで短く応答してください。",
+            "接続テストです。起動完了の挨拶をしてください。"
+        );
+        alert("接続成功！AIからの応答：\n" + testRes);
+    } catch(err) {
+        alert("APIキーは保存しましたが、接続テストでエラーが出ました：\n" + err.message);
+    }
+}
+
+function clearGeminiSettings(){
+    if(confirm("端末に保存されているGemini APIキーを削除しますか？")){
+        geminiApiKey = "";
+        document.getElementById("geminiApiKeyInput").value = "";
+        localStorage.removeItem(STORAGE_KEY_GEMINI);
+        updateAiStatusBar(false);
+        alert("APIキーを削除しました。");
+    }
+}
+
+async function callGeminiAPI(systemInstruction, userPrompt){
+    if(!geminiApiKey){
+        throw new Error("APIキーが未設定です。");
+    }
+
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+
+    const body = {
+        systemInstruction: {
+            parts: [{ text: systemInstruction }]
+        },
+        contents: [
+            {
+                role: "user",
+                parts: [{ text: userPrompt }]
+            }
+        ],
+        generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 1200
+        }
+    };
+
+    const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+    });
+
+    const data = await response.json();
+
+    if(!response.ok){
+        const errMsg = data.error?.message || `HTTPエラー (${response.status})`;
+        throw new Error(errMsg);
+    }
+
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if(!text){
+        throw new Error("AIからの応答が空でした。");
+    }
+
+    return text.trim();
+}
+
+function buildPastMemoryContext(){
+    const useMemory = document.getElementById("usePastMemoryCheckbox").checked;
+    if(!useMemory || historyData.length === 0) return "";
+
+    // 直近5件の履歴（特に振り返りや考察があるもの）を抽出
+    const recent = historyData.slice(0, 5).map((item, idx) => {
+        return `[過去記録${idx + 1}] 日時:${item.timestamp} / 対象:${item.target} / 評価:${item.resultStatus}\n質問:${item.question}\n司令官の考察:${item.decision}\n教訓メモ:${item.reviewNote || "なし"}`;
+    }).join("\n---\n");
+
+    return `\n\n【参考：司令官の過去の判断と学習ログ（基本理念 第四条に基づく記憶）】\n以下は司令官の過去の記録です。今回の質問と関連する傾向や過去の反省点があれば、議論の中で自然に言及して判断力をサポートしてください。\n${recent}`;
+}
+
+function getRoleSystemPrompt(role){
+    const rolePrompt = externalPrompts[role] || DEFAULT_PROMPTS[role];
+    return `${ARGOS_CONSTITUTION}\n\n---\n${rolePrompt}`;
+}
+
+// ==========================================
+// 評議会実行（AI自律議論）
+// ==========================================
+
+async function startCouncil(){
+    const q = document.getElementById("question").value.trim();
+    const category = document.getElementById("categorySelect").value;
+
+    if(q === ""){
+        alert("司令官の質問を入力してください");
+        return;
+    }
+
+    const target = detectTarget(q);
+
+    // 愛称呼びかけ判定＆ハイライト
+    const called = {
+        orion: isCalled(q, "orion"),
+        aegis: isCalled(q, "aegis"),
+        sentinel: isCalled(q, "sentinel"),
+        atlas: isCalled(q, "atlas")
+    };
+
+    ["orion", "aegis", "sentinel", "atlas"].forEach(role => {
+        document.getElementById("panel-" + role).classList.toggle("called", called[role]);
+    });
+
+    // APIキー未設定時はフォールバック案内
+    if(!geminiApiKey){
+        alert("画面上部の「🤖 AI頭脳設定」で無料Gemini APIキーを設定すると、4人のAIが本物の議論を始めます！\n（今は仮の待機メッセージを表示します）");
+        const fallback = (role, msg) => `${called[role] ? "▶ 呼ばれたね、司令官！\n" : ""}${msg}\n（※APIキー設定後に本物のAI分析が有効になります）`;
+        const orion = fallback("orion", `【対象認識】${target.name}\n${target.summary}`);
+        const aegis = fallback("aegis", `【資産防衛チェック】${target.name}\n許容できる損失額はいくらですか？`);
+        const sentinel = fallback("sentinel", `【前提検証チェック】${target.name}\nもし逆の結果になった場合、その理由は何ですか？`);
+        const atlas = fallback("atlas", `【評議会整理】${target.name}\nAPIキーを設定すると、3人の意見を統合して整理します。`);
+
+        setAgentText("orion", orion, false);
+        setAgentText("aegis", aegis, false);
+        setAgentText("sentinel", sentinel, false);
+        setAgentText("atlas", atlas, false);
+
+        currentSession = { category, target: target.name, question: q, orion, aegis, sentinel, atlas };
+        return;
+    }
+
+    const startBtn = document.getElementById("startCouncilBtn");
+    startBtn.disabled = true;
+    startBtn.textContent = "⏳ 評議会進行中...（オリ・アギー・ネルが分析中）";
+
+    setAgentText("orion", "⏳ オリ（ORION）が市場とデータを分析中...", true);
+    setAgentText("aegis", "⏳ アギー（AEGIS）がリスクと撤退ラインを計算中...", true);
+    setAgentText("sentinel", "⏳ ネル（SENTINEL）が前提の穴と逆シナリオを検証中...", true);
+    setAgentText("atlas", "⏳ アトラ（ATLAS）が3人の発言を待機中...", true);
+
+    const memoryContext = buildPastMemoryContext();
+    const baseUserPrompt = `【相談カテゴリ】${category}\n【認識対象】${target.name}\n【司令官（孝哲）からの質問】\n${q}${memoryContext}`;
+
+    // ステップ1：オリ・アギー・ネルの3人を並列で実行
+    const runMember = async (role) => {
+        const callNote = called[role] ? "\n（※司令官は特にあなたの愛称を呼んで意見を求めているため、冒頭で一言反応してから本題に入ってください）" : "";
+        try {
+            const answer = await callGeminiAPI(getRoleSystemPrompt(role), baseUserPrompt + callNote);
+            setAgentText(role, answer, false);
+            return answer;
+        } catch(err) {
+            const errText = `⚠ エラーが発生しました（${err.message}）\n「再分析」ボタンでやり直せます。`;
+            setAgentText(role, errText, false);
+            return errText;
+        }
+    };
+
+    const [orionAns, aegisAns, sentinelAns] = await Promise.all([
+        runMember("orion"),
+        runMember("aegis"),
+        runMember("sentinel")
+    ]);
+
+    // ステップ2：3人の意見を踏まえてアトラ（議長）が統合・整理
+    startBtn.textContent = "⏳ アトラ（ATLAS）が評議会の議論を整理中...";
+    const atlasCallNote = called.atlas ? "\n（※司令官があなたの愛称「アトラ」を呼んでいます。冒頭で一言応えてから整理を始めてください）" : "";
+    const atlasPrompt = `${baseUserPrompt}${atlasCallNote}
+
+========================================
+以下は各担当官の報告です。評議会議長（ATLAS）としてこれらを整理してください。
+
+【ARGOS-01 ORION（オリ）の報告】
+${orionAns}
+
+【ARGOS-02 AEGIS（アギー）の報告】
+${aegisAns}
+
+【ARGOS-03 SENTINEL（ネル）の報告】
+${sentinelAns}
+========================================`;
+
+    let atlasAns = "";
+    try {
+        atlasAns = await callGeminiAPI(getRoleSystemPrompt("atlas"), atlasPrompt);
+        setAgentText("atlas", atlasAns, false);
+    } catch(err) {
+        atlasAns = `⚠ エラーが発生しました（${err.message}）`;
+        setAgentText("atlas", atlasAns, false);
+    }
+
+    currentSession = {
+        category: category,
+        target: target.name,
+        question: q,
+        orion: orionAns,
+        aegis: aegisAns,
+        sentinel: sentinelAns,
+        atlas: atlasAns
+    };
+
+    startBtn.disabled = false;
+    startBtn.textContent = "🚀 評議会開始（オリ・アギー・ネル・アトラ起動）";
+}
+
+async function retrySingleAgent(role){
+    const q = document.getElementById("question").value.trim();
+    if(!q){
+        alert("先に「司令官の質問」を入力してください。");
+        return;
+    }
+    if(!geminiApiKey){
+        alert("先に「🤖 AI頭脳設定」でGemini APIキーを設定してください。");
+        return;
+    }
+
+    const category = document.getElementById("categorySelect").value;
+    const target = detectTarget(q);
+    const memoryContext = buildPastMemoryContext();
+    const baseUserPrompt = `【相談カテゴリ】${category}\n【認識対象】${target.name}\n【司令官（孝哲）からの質問】\n${q}${memoryContext}`;
+
+    setAgentText(role, `⏳ ${DISPLAY_NAMES[role]} が再思考中...`, true);
+
+    try {
+        let promptToSend = baseUserPrompt;
+        if(role === "atlas"){
+            const o = document.getElementById("text-orion").textContent;
+            const a = document.getElementById("text-aegis").textContent;
+            const s = document.getElementById("text-sentinel").textContent;
+            promptToSend += `\n\n【ORION】\n${o}\n\n【AEGIS】\n${a}\n\n【SENTINEL】\n${s}`;
+        }
+
+        const answer = await callGeminiAPI(getRoleSystemPrompt(role), promptToSend);
+        setAgentText(role, answer, false);
+
+        if(!currentSession){
+            currentSession = {
+                category,
+                target: target.name,
+                question: q,
+                orion: document.getElementById("text-orion").textContent,
+                aegis: document.getElementById("text-aegis").textContent,
+                sentinel: document.getElementById("text-sentinel").textContent,
+                atlas: document.getElementById("text-atlas").textContent
+            };
+        } else {
+            currentSession[role] = answer;
+        }
+    } catch(err) {
+        setAgentText(role, `⚠ エラーが発生しました（${err.message}）`, false);
+    }
+}
+
+function setAgentText(role, text, isThinking){
+    const el = document.getElementById("text-" + role);
+    el.textContent = text;
+    el.classList.toggle("thinking", isThinking);
+}
+
+// ==========================================
+// クラウド自動同期（Firebase Firestore）機能
+// ==========================================
+
+function extractConfigValue(text, key){
+    const regex = new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`);
+    const match = text.match(regex);
+    return match ? match[1].trim() : "";
+}
+
+function parseFirebaseConfig(rawText){
+    const apiKey = extractConfigValue(rawText, "apiKey");
+    const authDomain = extractConfigValue(rawText, "authDomain");
+    const projectId = extractConfigValue(rawText, "projectId");
+    const storageBucket = extractConfigValue(rawText, "storageBucket");
+    const messagingSenderId = extractConfigValue(rawText, "messagingSenderId");
+    const appId = extractConfigValue(rawText, "appId");
+
+    if(!apiKey || !projectId){
+        return null;
+    }
+
+    return { apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId };
+}
+
+function saveAndConnectCloud(){
+    const rawConfig = document.getElementById("firebaseConfigInput").value.trim();
+    const roomId = document.getElementById("syncRoomIdInput").value.trim();
+
+    if(!rawConfig || !roomId){
+        alert("Firebase設定コードと、同期パスコードの両方を入力してください。");
+        return;
+    }
+
+    if(roomId.length < 8){
+        alert("セキュリティのため、同期パスコードは8文字以上の推測されにくい文字列にしてください。");
+        return;
+    }
+
+    const parsedConfig = parseFirebaseConfig(rawConfig);
+    if(!parsedConfig){
+        alert("Firebase設定コードから apiKey または projectId を読み取れませんでした。Firebaseのコードをそのまま貼り付けてください。");
+        return;
+    }
+
+    localStorage.setItem(STORAGE_KEY_CLOUD, JSON.stringify({
+        rawConfig: rawConfig,
+        config: parsedConfig,
+        roomId: roomId
+    }));
+
+    initFirebaseSync(parsedConfig, roomId, true);
+}
+
+function initFirebaseSync(config, roomId, isManualConnect){
+    const statusBar = document.getElementById("syncStatusBar");
+    try {
+        if(!firebase.apps.length){
+            firebase.initializeApp(config);
+        }
+        db = firebase.firestore();
+        syncRoomId = roomId;
+
+        if(unsubscribeSnapshot){
+            unsubscribeSnapshot();
+        }
+
+        statusBar.textContent = "☁ クラウド同期に接続中...";
+
+        unsubscribeSnapshot = db.collection("argos_sync").doc(syncRoomId).onSnapshot((doc) => {
+            statusBar.textContent = `☁ 3台クラウド自動同期 ON（ルーム: ${syncRoomId.slice(0, 4)}***）`;
+            statusBar.classList.add("sync-connected");
+
+            if(doc.exists){
+                const data = doc.data();
+                if(Array.isArray(data.records)){
+                    historyData = data.records;
+                    localStorage.setItem(STORAGE_KEY_JSON, JSON.stringify(historyData));
+                    renderHistory();
+                }
+            } else if(historyData.length > 0) {
+                syncToCloud();
+            }
+        }, (error) => {
+            console.error(error);
+            statusBar.textContent = "⚠ クラウド同期エラー：Firebaseのルールや設定を確認してください";
+            statusBar.classList.remove("sync-connected");
+        });
+
+        if(isManualConnect){
+            alert("クラウド同期に接続しました！他の端末でも同じ設定を入力するとリアルタイム同期されます。");
+        }
+    } catch(err) {
+        console.error(err);
+        statusBar.textContent = "⚠ Firebase初期化エラー：設定コードを確認してください";
+        statusBar.classList.remove("sync-connected");
+    }
+}
+
+async function syncToCloud(){
+    if(!db || !syncRoomId) return;
+    try {
+        await db.collection("argos_sync").doc(syncRoomId).set({
+            records: historyData,
+            updatedAt: new Date().toISOString()
+        });
+    } catch(err) {
+        console.error("クラウド保存エラー:", err);
+    }
+}
+
+async function pushLocalToCloud(){
+    if(!db || !syncRoomId){
+        alert("先に「クラウド同期を保存＆接続」を押してください。");
+        return;
+    }
+    if(confirm(`現在この端末にある ${historyData.length} 件の履歴をクラウドへ送信しますか？`)){
+        await syncToCloud();
+        alert("クラウドへ送信完了しました！");
+    }
+}
+
+function disconnectCloud(){
+    if(confirm("クラウド連携を解除しますか？（端末内の履歴は残ります）")){
+        if(unsubscribeSnapshot) unsubscribeSnapshot();
+        db = null;
+        syncRoomId = "";
+        localStorage.removeItem(STORAGE_KEY_CLOUD);
+        const statusBar = document.getElementById("syncStatusBar");
+        statusBar.textContent = "☁ 同期ステータス：ローカル保存モード";
+        statusBar.classList.remove("sync-connected");
+        alert("クラウド連携を解除しました。");
+    }
+}
+
+// ==========================================
+// プロンプト自動／手動読込
+// ==========================================
 
 async function autoLoadServerPrompts(){
     if(!window.location.protocol.startsWith("http")) return;
@@ -483,9 +1085,7 @@ async function autoLoadServerPrompts(){
                         break;
                     }
                 }
-            } catch(e) {
-                // 次の候補ファイルを試す
-            }
+            } catch(e) {}
         }
     }
 
@@ -524,31 +1124,20 @@ function updatePromptBadges(){
             badge.textContent = `${DISPLAY_NAMES[role]}: ${promptSource[role]}`;
             badge.classList.add("status-loaded");
         }else{
-            badge.textContent = `${DISPLAY_NAMES[role]}: 未読込`;
-            badge.classList.remove("status-loaded");
+            badge.textContent = `${DISPLAY_NAMES[role]}: 内蔵プロンプト稼働中`;
+            badge.classList.add("status-loaded");
         }
-    });
-}
-
-function copyAppUrl(){
-    const url = "https://2cyc1esportresp05-ship-it.github.io/argos/";
-    navigator.clipboard.writeText(url).then(() => {
-        alert("PROJECT ARGOS のURLをコピーしました！");
     });
 }
 
 function copyAIPrompt(role){
     const q = document.getElementById("question").value.trim();
-    if(!externalPrompts[role]){
-        alert(role + " のプロンプトがまだ読み込まれていません。");
-        return;
-    }
     if(!q){
         alert("先に「司令官の質問」を入力してください。");
         return;
     }
 
-    const fullPrompt = `${ARGOS_CONSTITUTION}\n\n---\n${externalPrompts[role]}\n\n---\n【司令官の質問】\n${q}`;
+    const fullPrompt = `${getRoleSystemPrompt(role)}\n\n---\n【司令官の質問】\n${q}`;
     navigator.clipboard.writeText(fullPrompt).then(() => {
         alert("共通憲法＋" + DISPLAY_NAMES[role] + "プロンプト＋質問をコピーしました！");
     });
@@ -561,102 +1150,24 @@ function isCalled(q, role){
 
 function detectTarget(q){
     const upper = q.toUpperCase();
-
-    if(q.includes("ドル円") || upper.includes("USDJPY")){
-        return { name: "ドル円 (USDJPY)", summary: "日米金利差の動向、FRB・日銀の金融政策スタンス、および為替介入警戒ラインを確認する必要があります。" };
-    }
-    if(q.includes("ポン円") || q.includes("ポンド円") || upper.includes("GBPJPY")){
-        return { name: "ポンド円 (GBPJPY)", summary: "ボラティリティが極めて大きいため、英中銀(BOE)の政策とリスクオン・オフの市場心理、時間軸の選定が重要です。" };
-    }
-    if(q.includes("ユロ円") || q.includes("ユーロ円") || upper.includes("EURJPY")){
-        return { name: "ユーロ円 (EURJPY)", summary: "欧州経済の景況感とECBの金利政策、クロス円全体のリスク許容度を確認する必要があります。" };
-    }
-    if(q.includes("ユロドル") || q.includes("ユーロドル") || upper.includes("EURUSD")){
-        return { name: "ユーロドル (EURUSD)", summary: "世界最大の取引量を持つ通貨ペアです。FRBとECBの金融政策の方向性の違いとドルの強弱を確認します。" };
-    }
-    if(q.includes("オルカン") || q.includes("全世界")){
-        return { name: "全世界株式（オルカン）", summary: "世界経済の成長を取り込む王道の分散投資対象です。短期のタイミングより長期の継続性が鍵となります。" };
-    }
-    if(upper.includes("S&P500") || upper.includes("SP500")){
-        return { name: "S&P500", summary: "米国主要500社への集中投資です。高い成長力と米国・ハイテク比率への偏りの両面を確認します。" };
-    }
-    if(upper.includes("NISA")){
-        return { name: "NISA（少額投資非課税制度）", summary: "非課税枠の活用と長期保有の設計、および損益通算ができない制度上の制約を踏まえて確認します。" };
-    }
-    if(upper.includes("ETF")){
-        return { name: "ETF（上場投資信託）", summary: "指数連動性、経費率（信託報酬）、出来高（流動性）、分配金の方針を確認します。" };
-    }
-    if(q.includes("株")){
-        return { name: "個別株式", summary: "市場全体の地合いに加え、個別企業の業績・成長性・財務状況・配当を確認します。" };
-    }
-
-    return { name: "一般案件", summary: "対象・時間軸・目的（短期か長期か）の前提条件を整理します。" };
+    if(q.includes("ドル円") || upper.includes("USDJPY")) return { name: "ドル円 (USDJPY)", summary: "日米金利差と政策動向を確認します。" };
+    if(q.includes("ポン円") || q.includes("ポンド円") || upper.includes("GBPJPY")) return { name: "ポンド円 (GBPJPY)", summary: "高ボラティリティ通貨ペアです。" };
+    if(q.includes("ユロ円") || q.includes("ユーロ円") || upper.includes("EURJPY")) return { name: "ユーロ円 (EURJPY)", summary: "欧州金利とクロス円の動向を確認します。" };
+    if(q.includes("ユロドル") || q.includes("ユーロドル") || upper.includes("EURUSD")) return { name: "ユーロドル (EURUSD)", summary: "米欧の金融政策差を確認します。" };
+    if(q.includes("オルカン") || q.includes("全世界")) return { name: "全世界株式（オルカン）", summary: "長期分散投資の対象です。" };
+    if(upper.includes("S&P500") || upper.includes("SP500")) return { name: "S&P500", summary: "米国主要500社指数です。" };
+    if(upper.includes("NISA")) return { name: "NISA（少額投資非課税制度）", summary: "非課税枠の活用戦略です。" };
+    if(upper.includes("ETF")) return { name: "ETF（上場投資信託）", summary: "コストと流動性を確認します。" };
+    if(q.includes("債券") || q.includes("国債")) return { name: "債券投資", summary: "利回りと金利変動リスクを確認します。" };
+    if(q.includes("株")) return { name: "個別株式", summary: "業績と財務を確認します。" };
+    return { name: "一般案件", summary: "前提条件を整理します。" };
 }
 
-function startCouncil(){
-    const q = document.getElementById("question").value.trim();
-    const category = document.getElementById("categorySelect").value;
+// ==========================================
+// データベース保存・表示・エクスポート
+// ==========================================
 
-    if(q === ""){
-        alert("司令官の質問を入力してください");
-        return;
-    }
-
-    const target = detectTarget(q);
-    const promptNote = (role) => externalPrompts[role]
-        ? `（${DISPLAY_NAMES[role]} プロンプト連携済）`
-        : `（プロンプト未読込）`;
-
-    const calledOrion = isCalled(q, "orion");
-    const calledAegis = isCalled(q, "aegis");
-    const calledSentinel = isCalled(q, "sentinel");
-    const calledAtlas = isCalled(q, "atlas");
-
-    document.getElementById("panel-orion").classList.toggle("called", calledOrion);
-    document.getElementById("panel-aegis").classList.toggle("called", calledAegis);
-    document.getElementById("panel-sentinel").classList.toggle("called", calledSentinel);
-    document.getElementById("panel-atlas").classList.toggle("called", calledAtlas);
-
-    const orion =
-`${calledOrion ? "▶ 了解しました、司令官！オリ（ORION）が応答します。\n" : ""}【対象認識】${target.name}
-${target.summary}
-※あなた自身はどう考えますか？
-${promptNote("orion")}`;
-
-    const aegis =
-`${calledAegis ? "▶ 了解しました、司令官！アギー（AEGIS）が防衛ラインを確認します。\n" : ""}【資産防衛チェック】${target.name}
-想定損失額と撤退条件を事前に定義してください。利益より生存を優先します。
-※許容できる損失額はいくらですか？
-${promptNote("aegis")}`;
-
-    const sentinel =
-`${calledSentinel ? "▶ 了解、司令官。ネル（SENTINEL）が前提の穴を検証するよ。\n" : ""}【前提検証チェック】${target.name}
-確証バイアスや見落とし（指標・決算・コストなど）はありませんか？
-※もし逆の結果になった場合、その理由は何ですか？
-${promptNote("sentinel")}`;
-
-    const atlas =
-`${calledAtlas ? "▶ 了解しました、司令官。アトラ（ATLAS）が評議会を整理します。\n" : ""}【評議会整理】${target.name}
-オリ・アギー・ネルの視点を確認しました。買い・売りは決定しません。司令官自身の考察を記録してください。
-${promptNote("atlas")}`;
-
-    currentSession = {
-        category: category,
-        target: target.name,
-        question: q,
-        orion: orion,
-        aegis: aegis,
-        sentinel: sentinel,
-        atlas: atlas
-    };
-
-    document.querySelector(".orion p").textContent = orion;
-    document.querySelector(".aegis p").textContent = aegis;
-    document.querySelector(".sentinel p").textContent = sentinel;
-    document.querySelector(".atlas p").textContent = atlas;
-}
-
-function saveCouncil(){
+async function saveCouncil(){
     if(!currentSession){
         alert("先に「評議会開始」を押してください");
         return;
@@ -680,15 +1191,16 @@ function saveCouncil(){
     };
 
     historyData.unshift(newRecord);
-    saveToLocalStorage();
+    await saveAllData();
     renderHistory();
 
     document.getElementById("commanderDecision").value = "";
-    alert("JSONデータベースに保存しました！");
+    alert("記録しました！" + (db ? "（クラウドへも自動同期完了）" : ""));
 }
 
-function saveToLocalStorage(){
+async function saveAllData(){
     localStorage.setItem(STORAGE_KEY_JSON, JSON.stringify(historyData));
+    await syncToCloud();
 }
 
 function renderHistory(){
@@ -755,29 +1267,29 @@ ${escapeHtml(item.atlas)}</div>
     }).join("");
 }
 
-function updateReview(id){
+async function updateReview(id){
     const targetItem = historyData.find(item => item.id === id);
     if(!targetItem) return;
 
     targetItem.resultStatus = document.getElementById("status-" + id).value;
     targetItem.reviewNote = document.getElementById("note-" + id).value.trim();
 
-    saveToLocalStorage();
+    await saveAllData();
     renderHistory();
     alert("振り返りを保存しました！");
 }
 
-function deleteRecord(id){
+async function deleteRecord(id){
     if(!confirm("この記録を1件削除しますか？")) return;
     historyData = historyData.filter(item => item.id !== id);
-    saveToLocalStorage();
+    await saveAllData();
     renderHistory();
 }
 
-function clearHistory(){
-    if(confirm("すべての履歴を削除しますか？（必要なら先にJSONバックアップを出力してください）")){
+async function clearHistory(){
+    if(confirm("すべての履歴を削除しますか？（クラウド同期中の場合、クラウド側も空になります）")){
         historyData = [];
-        saveToLocalStorage();
+        await saveAllData();
         renderHistory();
     }
 }
@@ -799,17 +1311,17 @@ function downloadJSON(){
     URL.revokeObjectURL(url);
 }
 
-function importJSON(event){
+async function importJSON(event){
     const file = event.target.files[0];
     if(!file) return;
 
     const reader = new FileReader();
-    reader.onload = function(e){
+    reader.onload = async function(e){
         try {
             const imported = JSON.parse(e.target.result);
             if(!Array.isArray(imported)) throw new Error("形式エラー");
             historyData = imported;
-            saveToLocalStorage();
+            await saveAllData();
             renderHistory();
             alert("JSONデータを復元しました（" + historyData.length + "件）");
         } catch(err) {
@@ -827,7 +1339,7 @@ function downloadReportTXT(){
     }
 
     const now = new Date().toLocaleString("ja-JP");
-    let text = `PROJECT ARGOS REPORT (v0.8)\n出力日時: ${now}\n総記録数: ${historyData.length}件\n========================================\n\n`;
+    let text = `PROJECT ARGOS REPORT (v0.901)\n出力日時: ${now}\n総記録数: ${historyData.length}件\n========================================\n\n`;
 
     historyData.forEach(item => {
         text +=
