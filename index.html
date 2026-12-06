@@ -2,24 +2,34 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PROJECT ARGOS v0.75</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>PROJECT ARGOS v0.8</title>
+
+<!-- PWA / マルチデバイスアプリ化設定 -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ARGOS">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%230d1117'/%3E%3Ccircle cx='256' cy='256' r='190' fill='none' stroke='%2358a6ff' stroke-width='20'/%3E%3Ccircle cx='256' cy='256' r='110' fill='none' stroke='%233fb950' stroke-width='14' stroke-dasharray='30 20'/%3E%3Ccircle cx='256' cy='256' r='36' fill='%23d29922'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%230d1117'/%3E%3Ccircle cx='256' cy='256' r='190' fill='none' stroke='%2358a6ff' stroke-width='20'/%3E%3Ccircle cx='256' cy='256' r='110' fill='none' stroke='%233fb950' stroke-width='14' stroke-dasharray='30 20'/%3E%3Ccircle cx='256' cy='256' r='36' fill='%23d29922'/%3E%3C/svg%3E">
 
 <style>
 
 body{
     background:#0d1117;
     color:white;
-    font-family:Meiryo,sans-serif;
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Meiryo, sans-serif;
     max-width:1000px;
     margin:auto;
-    padding:20px;
+    padding:16px;
 }
 
 h1{
     text-align:center;
     color:#58a6ff;
     margin-bottom:5px;
+    font-size:26px;
 }
 
 .slogan{
@@ -27,22 +37,23 @@ h1{
     color:#d29922;
     font-weight:bold;
     letter-spacing:1px;
-    margin-bottom:20px;
+    margin-bottom:16px;
+    font-size:14px;
 }
 
 textarea, select, input[type="text"]{
     width:100%;
-    padding:10px;
-    font-size:15px;
+    padding:12px;
+    font-size:16px;
     box-sizing:border-box;
     background:#0d1117;
     color:white;
     border:1px solid #30363d;
-    border-radius:6px;
+    border-radius:8px;
 }
 
 textarea{
-    min-height:90px;
+    min-height:95px;
 }
 
 select{
@@ -52,15 +63,16 @@ select{
 }
 
 button{
-    padding:10px 16px;
+    padding:11px 16px;
     margin-top:8px;
     margin-right:8px;
     cursor:pointer;
     background:#21262d;
     color:white;
     border:1px solid #30363d;
-    border-radius:6px;
+    border-radius:8px;
     font-size:14px;
+    touch-action:manipulation;
 }
 
 button:hover{
@@ -70,6 +82,7 @@ button:hover{
 .primary-btn{
     background:#238636;
     border-color:#2ea043;
+    font-weight:bold;
 }
 
 .primary-btn:hover{
@@ -77,8 +90,8 @@ button:hover{
 }
 
 .copy-btn{
-    padding:6px 12px;
-    font-size:12px;
+    padding:8px 12px;
+    font-size:13px;
     background:#1f6feb;
     border:none;
 }
@@ -112,6 +125,7 @@ button:hover{
 .panel p{
     white-space:pre-wrap;
     line-height:1.6;
+    font-size:15px;
 }
 
 details{
@@ -119,13 +133,14 @@ details{
     border-left:5px solid #d29922;
     border-radius:10px;
     padding:12px 15px;
-    margin-top:15px;
+    margin-top:12px;
 }
 
 summary{
     cursor:pointer;
     font-weight:bold;
     color:#d29922;
+    font-size:14px;
 }
 
 .constitution-text{
@@ -142,10 +157,10 @@ summary{
 
 .status-badge{
     display:inline-block;
-    padding:3px 8px;
+    padding:4px 9px;
     margin-right:6px;
     margin-top:6px;
-    border-radius:4px;
+    border-radius:6px;
     font-size:12px;
     background:#30363d;
     color:#8b949e;
@@ -164,7 +179,7 @@ summary{
 .history-controls{
     display:flex;
     flex-wrap:wrap;
-    gap:10px;
+    gap:8px;
     align-items:center;
     margin-bottom:10px;
 }
@@ -172,7 +187,7 @@ summary{
 .history-container{
     max-height:600px;
     overflow-y:auto;
-    padding-right:5px;
+    padding-right:4px;
 }
 
 .history-card{
@@ -190,7 +205,7 @@ summary{
     margin-bottom:8px;
     display:flex;
     flex-wrap:wrap;
-    gap:10px;
+    gap:8px;
     align-items:center;
 }
 
@@ -228,12 +243,20 @@ summary{
     font-weight:bold;
 }
 
+@media (max-width: 600px) {
+    body { padding: 12px; }
+    h1 { font-size: 22px; }
+    h2 { font-size: 18px; }
+    .primary-btn { width: 100%; margin-right: 0; }
+    .copy-btn { width: 100%; margin-bottom: 6px; }
+}
+
 </style>
 </head>
 
 <body>
 
-<h1>PROJECT ARGOS v0.75</h1>
+<h1>PROJECT ARGOS v0.8</h1>
 <div class="slogan">「判断を委ねない。判断を強化する。」</div>
 
 <details>
@@ -241,18 +264,27 @@ summary{
     <div id="constitutionDisplay" class="constitution-text"></div>
 </details>
 
+<details style="border-left-color:#58a6ff;">
+    <summary style="color:#58a6ff;">マルチデバイス連携（スマホ・PC共通アプリURL）</summary>
+    <div style="margin-top:10px; font-size:13px; color:#c9d1d9; line-height:1.6;">
+        専用URL：<br>
+        <code style="background:#0d1117; padding:4px 8px; border-radius:4px; display:inline-block; margin:4px 0; word-break:break-all;">https://2cyc1esportresp05-ship-it.github.io/argos/</code><br>
+        <button class="copy-btn" onclick="copyAppUrl()">アプリURLをコピー</button>
+    </div>
+</details>
+
 <div class="panel prompt-loader">
-<h3>外部人格プロンプト連携 (.txt)</h3>
+<h3 style="margin-top:0;">外部人格プロンプト連携 (.txt 自動／手動読込)</h3>
 <p style="font-size:13px; color:#8b949e; margin-top:0;">
-orion_prompt.txt / aegis_prompt.txt / sentinel_prompt.txt / atlas_prompt.txt をまとめて選択して読み込めます。
+サーバー上のプロンプトは起動時に自動読込されます。手元のファイルで上書きしたい場合のみ下から選択してください。
 </p>
-<input type="file" id="promptFiles" multiple accept=".txt" onchange="loadPromptFiles(event)">
-<div id="promptStatus">
-    <span id="badge-orion" class="status-badge">ORION: 未読込</span>
-    <span id="badge-aegis" class="status-badge">AEGIS: 未読込</span>
-    <span id="badge-sentinel" class="status-badge">SENTINEL: 未読込</span>
-    <span id="badge-atlas" class="status-badge">ATLAS: 未読込</span>
+<div id="promptStatus" style="margin-bottom:8px;">
+    <span id="badge-orion" class="status-badge">オリ (ORION): 確認中...</span>
+    <span id="badge-aegis" class="status-badge">アギー (AEGIS): 確認中...</span>
+    <span id="badge-sentinel" class="status-badge">ネル (SENTINEL): 確認中...</span>
+    <span id="badge-atlas" class="status-badge">アトラ (ATLAS): 確認中...</span>
 </div>
+<input type="file" id="promptFiles" multiple accept=".txt" onchange="loadPromptFiles(event)">
 </div>
 
 <hr>
@@ -280,25 +312,25 @@ placeholder="例：オリ、ポン円どう見る？ / アギー、許容損失�
 
 <div id="panel-orion" class="panel orion">
 <h2>ARGOS-01 ORION（主席分析官・愛称：オリ）</h2>
-<button class="copy-btn" onclick="copyAIPrompt('orion')">憲法＋ORIONプロンプト＋質問をコピー</button>
+<button class="copy-btn" onclick="copyAIPrompt('orion')">憲法＋オリ(ORION)プロンプト＋質問をコピー</button>
 <p>待機中</p>
 </div>
 
 <div id="panel-aegis" class="panel aegis">
 <h2>ARGOS-02 AEGIS（資産防衛官・愛称：アギー）</h2>
-<button class="copy-btn" onclick="copyAIPrompt('aegis')">憲法＋AEGISプロンプト＋質問をコピー</button>
+<button class="copy-btn" onclick="copyAIPrompt('aegis')">憲法＋アギー(AEGIS)プロンプト＋質問をコピー</button>
 <p>待機中</p>
 </div>
 
 <div id="panel-sentinel" class="panel sentinel">
 <h2>ARGOS-03 SENTINEL（監察官・愛称：ネル）</h2>
-<button class="copy-btn" onclick="copyAIPrompt('sentinel')">憲法＋SENTINELプロンプト＋質問をコピー</button>
+<button class="copy-btn" onclick="copyAIPrompt('sentinel')">憲法＋ネル(SENTINEL)プロンプト＋質問をコピー</button>
 <p>待機中</p>
 </div>
 
 <div id="panel-atlas" class="panel atlas">
 <h2>ARGOS-00 ATLAS（評議会議長・愛称：アトラ）</h2>
-<button class="copy-btn" onclick="copyAIPrompt('atlas')">憲法＋ATLASプロンプト＋質問をコピー</button>
+<button class="copy-btn" onclick="copyAIPrompt('atlas')">憲法＋アトラ(ATLAS)プロンプト＋質問をコピー</button>
 <p>待機中</p>
 </div>
 
@@ -321,7 +353,7 @@ placeholder="評議会の意見を踏まえ、自分はどう判断するかを�
 <h2>評議会データベース（最新が上 / 全 <span id="recordCount">0</span> 件）</h2>
 
 <div class="history-controls">
-    <select id="filterCategory" onchange="renderHistory()">
+    <select id="filterCategory" onchange="renderHistory()" style="margin-bottom:0;">
         <option value="ALL">すべてのカテゴリ</option>
         <option value="投資・資産形成">投資・資産形成</option>
         <option value="学習・スキル">学習・スキル</option>
@@ -360,6 +392,13 @@ const NICKNAMES = {
     atlas: ["ATLAS", "アトラス", "アトラ"]
 };
 
+const DISPLAY_NAMES = {
+    orion: "オリ (ORION)",
+    aegis: "アギー (AEGIS)",
+    sentinel: "ネル (SENTINEL)",
+    atlas: "アトラ (ATLAS)"
+};
+
 const STORAGE_KEY_JSON = "argosHistoryJSON";
 const STORAGE_KEY_PROMPTS = "argosExternalPrompts";
 
@@ -373,9 +412,17 @@ let externalPrompts = {
     atlas: ""
 };
 
-window.onload = function(){
+let promptSource = {
+    orion: "未読込",
+    aegis: "未読込",
+    sentinel: "未読込",
+    atlas: "未読込"
+};
+
+window.onload = async function(){
     document.getElementById("constitutionDisplay").textContent = ARGOS_CONSTITUTION;
 
+    // 履歴の復元
     const savedJSON = localStorage.getItem(STORAGE_KEY_JSON);
     if(savedJSON){
         try {
@@ -385,20 +432,64 @@ window.onload = function(){
         }
     }
 
+    // ローカル保存済みプロンプトの復元（フォールバック用）
     const savedPrompts = localStorage.getItem(STORAGE_KEY_PROMPTS);
     if(savedPrompts){
         try {
-            externalPrompts = JSON.parse(savedPrompts);
-            updatePromptBadges();
+            const parsed = JSON.parse(savedPrompts);
+            ["orion", "aegis", "sentinel", "atlas"].forEach(role => {
+                if(parsed[role]){
+                    externalPrompts[role] = parsed[role];
+                    promptSource[role] = "端末記憶済";
+                }
+            });
         } catch(e) {}
     }
 
+    updatePromptBadges();
     renderHistory();
+
+    // GitHub Pages サーバー上のプロンプトファイルを自動読み込み
+    await autoLoadServerPrompts();
+
+    // Service Worker 登録（PWA対応）
+    if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
 };
 
-function isCalled(q, role){
-    const upper = q.toUpperCase();
-    return NICKNAMES[role].some(name => upper.includes(name.toUpperCase()));
+async function autoLoadServerPrompts(){
+    if(!window.location.protocol.startsWith("http")) return;
+
+    const candidates = {
+        orion: ["orion_prompt.txt", "orion_prompt.txt.txt"],
+        aegis: ["aegis_prompt.txt", "aegis_prompt.txt.txt"],
+        sentinel: ["sentinel_prompt.txt", "sentinel_prompt.txt.txt"],
+        atlas: ["atlas_prompt.txt", "atlas_prompt.txt.txt"]
+    };
+
+    const roles = ["orion", "aegis", "sentinel", "atlas"];
+
+    for(const role of roles){
+        for(const filename of candidates[role]){
+            try {
+                const res = await fetch("./" + filename, { cache: "no-store" });
+                if(res.ok){
+                    const text = (await res.text()).trim();
+                    if(text.length > 0 && !text.startsWith("<!DOCTYPE")){
+                        externalPrompts[role] = text;
+                        promptSource[role] = "自動読込済";
+                        localStorage.setItem(STORAGE_KEY_PROMPTS, JSON.stringify(externalPrompts));
+                        break;
+                    }
+                }
+            } catch(e) {
+                // 次の候補ファイルを試す
+            }
+        }
+    }
+
+    updatePromptBadges();
 }
 
 function loadPromptFiles(event){
@@ -412,10 +503,10 @@ function loadPromptFiles(event){
         reader.onload = function(e){
             const content = e.target.result.trim();
 
-            if(name.includes("orion")) externalPrompts.orion = content;
-            else if(name.includes("aegis")) externalPrompts.aegis = content;
-            else if(name.includes("sentinel")) externalPrompts.sentinel = content;
-            else if(name.includes("atlas")) externalPrompts.atlas = content;
+            if(name.includes("orion")){ externalPrompts.orion = content; promptSource.orion = "手動読込済"; }
+            else if(name.includes("aegis")){ externalPrompts.aegis = content; promptSource.aegis = "手動読込済"; }
+            else if(name.includes("sentinel")){ externalPrompts.sentinel = content; promptSource.sentinel = "手動読込済"; }
+            else if(name.includes("atlas")){ externalPrompts.atlas = content; promptSource.atlas = "手動読込済"; }
 
             localStorage.setItem(STORAGE_KEY_PROMPTS, JSON.stringify(externalPrompts));
             updatePromptBadges();
@@ -430,19 +521,26 @@ function updatePromptBadges(){
     roles.forEach(role => {
         const badge = document.getElementById("badge-" + role);
         if(externalPrompts[role]){
-            badge.textContent = role.toUpperCase() + ": 読込済";
+            badge.textContent = `${DISPLAY_NAMES[role]}: ${promptSource[role]}`;
             badge.classList.add("status-loaded");
         }else{
-            badge.textContent = role.toUpperCase() + ": 未読込";
+            badge.textContent = `${DISPLAY_NAMES[role]}: 未読込`;
             badge.classList.remove("status-loaded");
         }
+    });
+}
+
+function copyAppUrl(){
+    const url = "https://2cyc1esportresp05-ship-it.github.io/argos/";
+    navigator.clipboard.writeText(url).then(() => {
+        alert("PROJECT ARGOS のURLをコピーしました！");
     });
 }
 
 function copyAIPrompt(role){
     const q = document.getElementById("question").value.trim();
     if(!externalPrompts[role]){
-        alert(role + "_prompt.txt が読み込まれていません。上のボタンから読み込んでください。");
+        alert(role + " のプロンプトがまだ読み込まれていません。");
         return;
     }
     if(!q){
@@ -452,8 +550,13 @@ function copyAIPrompt(role){
 
     const fullPrompt = `${ARGOS_CONSTITUTION}\n\n---\n${externalPrompts[role]}\n\n---\n【司令官の質問】\n${q}`;
     navigator.clipboard.writeText(fullPrompt).then(() => {
-        alert("共通憲法＋" + role.toUpperCase() + "プロンプト＋質問をコピーしました！");
+        alert("共通憲法＋" + DISPLAY_NAMES[role] + "プロンプト＋質問をコピーしました！");
     });
+}
+
+function isCalled(q, role){
+    const upper = q.toUpperCase();
+    return NICKNAMES[role].some(name => upper.includes(name.toUpperCase()));
 }
 
 function detectTarget(q){
@@ -501,8 +604,8 @@ function startCouncil(){
 
     const target = detectTarget(q);
     const promptNote = (role) => externalPrompts[role]
-        ? `（外部ファイル ${role}_prompt.txt 連携済）`
-        : `（外部ファイル未読込）`;
+        ? `（${DISPLAY_NAMES[role]} プロンプト連携済）`
+        : `（プロンプト未読込）`;
 
     const calledOrion = isCalled(q, "orion");
     const calledAegis = isCalled(q, "aegis");
@@ -724,7 +827,7 @@ function downloadReportTXT(){
     }
 
     const now = new Date().toLocaleString("ja-JP");
-    let text = `PROJECT ARGOS REPORT (v0.75)\n出力日時: ${now}\n総記録数: ${historyData.length}件\n========================================\n\n`;
+    let text = `PROJECT ARGOS REPORT (v0.8)\n出力日時: ${now}\n総記録数: ${historyData.length}件\n========================================\n\n`;
 
     historyData.forEach(item => {
         text +=
