@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>PROJECT ARGOS v0.901</title>
+<title>PROJECT ARGOS v0.902</title>
 
 <!-- PWA / マルチデバイスアプリ化設定 -->
 <link rel="manifest" href="manifest.json">
@@ -338,7 +338,7 @@ summary{
 
 <body>
 
-<h1>PROJECT ARGOS v0.901</h1>
+<h1>PROJECT ARGOS v0.902</h1>
 <div class="slogan">「判断を委ねない。判断を強化する。」</div>
 
 <div class="status-bar-group">
@@ -356,14 +356,16 @@ summary{
     <div style="margin-top:10px; font-size:13px; color:#c9d1d9; line-height:1.6;">
         Google AI Studio で取得した無料APIキーを入力します（キーはこの端末内のみに保存され、外部には公開されません）。<br><br>
         <b>① Gemini APIキー：</b>
-        <input type="password" id="geminiApiKeyInput" style="margin-top:4px;" placeholder="AIzaSy... で始まるAPIキーを貼り付け">
+        <input type="password" id="geminiApiKeyInput" style="margin-top:4px;" placeholder="AQ... または AIzaSy... で始まるAPIキーを貼り付け">
         <br><br>
         <b>② 使用モデル（無料枠対応）：</b><br>
-        <select id="geminiModelSelect" style="margin-top:4px; width:100%;">
-            <option value="gemini-2.5-flash">gemini-2.5-flash（推奨：高性能・無料枠対応）</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（高速・軽量・回数余裕大）</option>
-            <option value="gemini-2.0-flash">gemini-2.0-flash（安定版・無料枠対応）</option>
+        <select id="geminiModelSelect" style="margin-top:4px; width:100%;" onchange="toggleCustomModelInput()">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（推奨：最新・無料枠対応）</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen（最新世代・高性能）</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（旧世代・軽量）</option>
+            <option value="custom">その他（下にモデル名を直接入力）</option>
         </select>
+        <input type="text" id="customModelInput" style="display:none; margin-top:6px;" placeholder="例：gemini-3.5-flash-lite（models/ は不要）">
         <br>
         <button class="primary-btn" onclick="saveGeminiSettings()">AI頭脳を保存＆接続テスト</button>
         <button class="danger-btn" onclick="clearGeminiSettings()">APIキーを削除</button>
@@ -383,7 +385,7 @@ summary{
         <textarea id="firebaseConfigInput" style="min-height:80px; font-size:13px; margin-top:4px;" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "..." }; をそのまま貼り付け'></textarea>
         <br><br>
         <b>② 司令官専用の同期パスコード（3台で同じ合言葉を入力）：</b>
-        <input type="text" id="syncRoomIdInput" style="margin-top:4px;" placeholder="例：argos-takanori-secret-2026（他人に推測されない文字列）">
+        <input type="text" id="syncRoomIdInput" style="margin-top:4px;" placeholder="例：argos-takaaki-2026（他人に推測されない文字列）">
         <br>
         <button class="primary-btn" onclick="saveAndConnectCloud()">クラウド同期を保存＆接続</button>
         <button onclick="pushLocalToCloud()">今の端末の履歴をクラウドへ送信</button>
@@ -501,7 +503,7 @@ placeholder="4人の議論を踏まえ、最終決定者として自分はどう
 // ARGOS評議会 共通憲法
 const ARGOS_CONSTITUTION = `【ARGOS評議会 共通憲法】
 あなたはARGOS評議会の一員です。
-あなたの目的は司令官（孝哲）の代わりに判断することではありません。
+あなたの目的は司令官（たかあき）の代わりに判断することではありません。
 司令官の判断力を強化することです。
 未来を断定してはいけません。
 推測と事実を区別してください。
@@ -547,7 +549,7 @@ let unsubscribeSnapshot = null;
 
 // Gemini API設定
 let geminiApiKey = "";
-let geminiModel = "gemini-2.5-flash";
+let geminiModel = "gemini-3.5-flash-lite";
 
 let externalPrompts = {
     orion: "",
@@ -583,9 +585,23 @@ window.onload = async function(){
             const gObj = JSON.parse(savedGemini);
             if(gObj.apiKey){
                 geminiApiKey = gObj.apiKey;
-                geminiModel = gObj.model || "gemini-2.5-flash";
+                // 旧モデル(gemini-2.5-flash)が保存されていた場合は自動的に最新推奨モデルへ更新
+                let loadedModel = gObj.model || "gemini-3.5-flash-lite";
+                if(loadedModel === "gemini-2.5-flash"){
+                    loadedModel = "gemini-3.5-flash-lite";
+                }
+                geminiModel = loadedModel;
                 document.getElementById("geminiApiKeyInput").value = geminiApiKey;
-                document.getElementById("geminiModelSelect").value = geminiModel;
+
+                const selectEl = document.getElementById("geminiModelSelect");
+                const optionExists = Array.from(selectEl.options).some(opt => opt.value === geminiModel && opt.value !== "custom");
+                if(optionExists){
+                    selectEl.value = geminiModel;
+                } else {
+                    selectEl.value = "custom";
+                    document.getElementById("customModelInput").style.display = "block";
+                    document.getElementById("customModelInput").value = geminiModel;
+                }
                 updateAiStatusBar(true);
             }
         } catch(e) {}
@@ -634,6 +650,20 @@ window.onload = async function(){
 // Gemini API 接続設定＆通信エンジン
 // ==========================================
 
+function toggleCustomModelInput(){
+    const selectVal = document.getElementById("geminiModelSelect").value;
+    const customInput = document.getElementById("customModelInput");
+    customInput.style.display = (selectVal === "custom") ? "block" : "none";
+}
+
+function getSelectedModelName(){
+    const selectVal = document.getElementById("geminiModelSelect").value;
+    if(selectVal === "custom"){
+        return document.getElementById("customModelInput").value.trim().replace(/^models\//, "");
+    }
+    return selectVal;
+}
+
 function updateAiStatusBar(connected){
     const bar = document.getElementById("aiStatusBar");
     if(connected && geminiApiKey){
@@ -647,10 +677,14 @@ function updateAiStatusBar(connected){
 
 async function saveGeminiSettings(){
     const key = document.getElementById("geminiApiKeyInput").value.trim();
-    const model = document.getElementById("geminiModelSelect").value;
+    const model = getSelectedModelName();
 
     if(!key){
         alert("Gemini APIキーを入力してください。");
+        return;
+    }
+    if(!model){
+        alert("使用するモデル名を入力してください。");
         return;
     }
 
@@ -736,7 +770,6 @@ function buildPastMemoryContext(){
     const useMemory = document.getElementById("usePastMemoryCheckbox").checked;
     if(!useMemory || historyData.length === 0) return "";
 
-    // 直近5件の履歴（特に振り返りや考察があるもの）を抽出
     const recent = historyData.slice(0, 5).map((item, idx) => {
         return `[過去記録${idx + 1}] 日時:${item.timestamp} / 対象:${item.target} / 評価:${item.resultStatus}\n質問:${item.question}\n司令官の考察:${item.decision}\n教訓メモ:${item.reviewNote || "なし"}`;
     }).join("\n---\n");
@@ -764,7 +797,6 @@ async function startCouncil(){
 
     const target = detectTarget(q);
 
-    // 愛称呼びかけ判定＆ハイライト
     const called = {
         orion: isCalled(q, "orion"),
         aegis: isCalled(q, "aegis"),
@@ -776,9 +808,8 @@ async function startCouncil(){
         document.getElementById("panel-" + role).classList.toggle("called", called[role]);
     });
 
-    // APIキー未設定時はフォールバック案内
     if(!geminiApiKey){
-        alert("画面上部の「🤖 AI頭脳設定」で無料Gemini APIキーを設定すると、4人のAIが本物の議論を始めます！\n（今は仮の待機メッセージを表示します）");
+        alert("画面上部の「🤖 AI頭脳設定」で無料Gemini APIキーを設定すると、4人のAIが本物の議論を始めます！");
         const fallback = (role, msg) => `${called[role] ? "▶ 呼ばれたね、司令官！\n" : ""}${msg}\n（※APIキー設定後に本物のAI分析が有効になります）`;
         const orion = fallback("orion", `【対象認識】${target.name}\n${target.summary}`);
         const aegis = fallback("aegis", `【資産防衛チェック】${target.name}\n許容できる損失額はいくらですか？`);
@@ -804,9 +835,8 @@ async function startCouncil(){
     setAgentText("atlas", "⏳ アトラ（ATLAS）が3人の発言を待機中...", true);
 
     const memoryContext = buildPastMemoryContext();
-    const baseUserPrompt = `【相談カテゴリ】${category}\n【認識対象】${target.name}\n【司令官（孝哲）からの質問】\n${q}${memoryContext}`;
+    const baseUserPrompt = `【相談カテゴリ】${category}\n【認識対象】${target.name}\n【司令官（たかあき）からの質問】\n${q}${memoryContext}`;
 
-    // ステップ1：オリ・アギー・ネルの3人を並列で実行
     const runMember = async (role) => {
         const callNote = called[role] ? "\n（※司令官は特にあなたの愛称を呼んで意見を求めているため、冒頭で一言反応してから本題に入ってください）" : "";
         try {
@@ -826,7 +856,6 @@ async function startCouncil(){
         runMember("sentinel")
     ]);
 
-    // ステップ2：3人の意見を踏まえてアトラ（議長）が統合・整理
     startBtn.textContent = "⏳ アトラ（ATLAS）が評議会の議論を整理中...";
     const atlasCallNote = called.atlas ? "\n（※司令官があなたの愛称「アトラ」を呼んでいます。冒頭で一言応えてから整理を始めてください）" : "";
     const atlasPrompt = `${baseUserPrompt}${atlasCallNote}
@@ -881,7 +910,7 @@ async function retrySingleAgent(role){
     const category = document.getElementById("categorySelect").value;
     const target = detectTarget(q);
     const memoryContext = buildPastMemoryContext();
-    const baseUserPrompt = `【相談カテゴリ】${category}\n【認識対象】${target.name}\n【司令官（孝哲）からの質問】\n${q}${memoryContext}`;
+    const baseUserPrompt = `【相談カテゴリ】${category}\n【認識対象】${target.name}\n【司令官（たかあき）からの質問】\n${q}${memoryContext}`;
 
     setAgentText(role, `⏳ ${DISPLAY_NAMES[role]} が再思考中...`, true);
 
@@ -1339,7 +1368,7 @@ function downloadReportTXT(){
     }
 
     const now = new Date().toLocaleString("ja-JP");
-    let text = `PROJECT ARGOS REPORT (v0.901)\n出力日時: ${now}\n総記録数: ${historyData.length}件\n========================================\n\n`;
+    let text = `PROJECT ARGOS REPORT (v0.902)\n出力日時: ${now}\n総記録数: ${historyData.length}件\n========================================\n\n`;
 
     historyData.forEach(item => {
         text +=
