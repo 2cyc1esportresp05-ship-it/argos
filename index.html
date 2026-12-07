@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>PROJECT ARGOS v0.903</title>
+<title>PROJECT ARGOS v0.904</title>
 
 <!-- PWA / マルチデバイスアプリ化設定 -->
 <link rel="manifest" href="manifest.json">
@@ -254,6 +254,14 @@ summary{
     color:#58a6ff;
 }
 
+.mode-hint-box{
+    font-size:12px;
+    color:#8b949e;
+    margin-top:-4px;
+    margin-bottom:10px;
+    padding-left:2px;
+}
+
 .live-rate-bar{
     display:none;
     margin-top:10px;
@@ -402,7 +410,7 @@ summary{
 
 <body>
 
-<h1>PROJECT ARGOS v0.903</h1>
+<h1>PROJECT ARGOS v0.904</h1>
 <div class="slogan">「判断を委ねない。判断を強化する。」</div>
 
 <div class="status-bar-group">
@@ -470,7 +478,7 @@ summary{
     </summary>
     <div style="margin-top:12px;">
         <p style="font-size:13px; color:#8b949e; margin-top:0;">
-        サーバー上のプロンプトは起動時に自動読込されます。手元のファイルで上書きしたい場合のみ下から選択してください。
+        サーバー上のプロンプトは起動時に自動読込されます（投資・資産形成モードで優先適用され、学習・生活モードでは専用の人格モードに自動切替します）。
         </p>
         <input type="file" id="promptFiles" multiple accept=".txt" onchange="loadPromptFiles(event)">
     </div>
@@ -478,22 +486,23 @@ summary{
 
 <hr>
 
-<h2>司令官の質問</h2>
+<h2>司令官の質問・メッセージ</h2>
 
 <label for="categorySelect" style="font-size:14px; color:#8b949e;">相談カテゴリ：</label>
-<select id="categorySelect">
+<select id="categorySelect" onchange="updateCategoryHint()">
     <option value="投資・資産形成">投資・資産形成</option>
     <option value="学習・スキル">学習・スキル</option>
     <option value="生活・意思決定">生活・意思決定</option>
 </select>
+<div id="categoryHint" class="mode-hint-box">📊 投資・資産形成モード：市場分析・資産防衛・撤退条件・前提検証の本格仕様で議論します。</div>
 
 <textarea
 id="question"
-placeholder="例：ポンド円どこまで下がるかな / オリ、ドル円の現状を整理して / アギー、許容損失はどう考える？"></textarea>
+placeholder="例：ポンド円どこまで下がるかな / 今日の晩御飯美味しかったよ / 英語の勉強を毎日続けるコツは？"></textarea>
 
 <div class="checkbox-row">
     <input type="checkbox" id="usePastMemoryCheckbox" checked>
-    <label for="usePastMemoryCheckbox">過去の学習ログ（直近の判断・教訓データ）もAIに思い出させて議論する</label>
+    <label for="usePastMemoryCheckbox">過去の学習ログ（直近の判断・教訓データ）もAIに思い出させて会話する</label>
 </div>
 
 <button id="startCouncilBtn" class="ai-btn" onclick="startCouncil()">
@@ -507,21 +516,21 @@ placeholder="例：ポンド円どこまで下がるかな / オリ、ドル円�
 <div id="panel-orion" class="panel orion">
 <h2>ARGOS-01 ORION（主席分析官・愛称：オリ）</h2>
 <button class="copy-btn" onclick="copyAIPrompt('orion')">プロンプト＋質問をコピー</button>
-<button class="retry-btn" onclick="retrySingleAgent('orion')">🔄 オリだけ再分析</button>
+<button class="retry-btn" onclick="retrySingleAgent('orion')">🔄 オリだけ再思考</button>
 <p id="text-orion">待機中</p>
 </div>
 
 <div id="panel-aegis" class="panel aegis">
 <h2>ARGOS-02 AEGIS（資産防衛官・愛称：アギー）</h2>
 <button class="copy-btn" onclick="copyAIPrompt('aegis')">プロンプト＋質問をコピー</button>
-<button class="retry-btn" onclick="retrySingleAgent('aegis')">🔄 アギーだけ再分析</button>
+<button class="retry-btn" onclick="retrySingleAgent('aegis')">🔄 アギーだけ再思考</button>
 <p id="text-aegis">待機中</p>
 </div>
 
 <div id="panel-sentinel" class="panel sentinel">
 <h2>ARGOS-03 SENTINEL（監察官・愛称：ネル）</h2>
 <button class="copy-btn" onclick="copyAIPrompt('sentinel')">プロンプト＋質問をコピー</button>
-<button class="retry-btn" onclick="retrySingleAgent('sentinel')">🔄 ネルだけ再分析</button>
+<button class="retry-btn" onclick="retrySingleAgent('sentinel')">🔄 ネルだけ再思考</button>
 <p id="text-sentinel">待機中</p>
 </div>
 
@@ -534,34 +543,34 @@ placeholder="例：ポンド円どこまで下がるかな / オリ、ドル円�
 
 <!-- 深掘りチャット機能 -->
 <div id="followUpSection" class="panel followup-panel">
-    <h2 style="margin-top:0; color:#d2a8ff;">💬 評議会・深掘りチャット（議論の続きを質問）</h2>
+    <h2 style="margin-top:0; color:#d2a8ff;">💬 評議会・深掘りチャット（議論・会話の続き）</h2>
     <p style="font-size:13px; color:#8b949e; margin-top:0;">
-    4人の報告を受けたあと、気になった点を追加で質問できます。「オリ、〜」「アギー、〜」と名前を入れると指名したAIが答え、名前を入れない場合は全員が順番に深掘りします。
+    4人の反応を受けたあと、そのまま会話の続きができます。「オリ、〜」「アギー、〜」と名前を入れると指名したメンバーが答え、名前を入れない場合は全員が順番に返答します。
     </p>
 
     <div id="followUpTimeline" class="chat-timeline"></div>
 
     <div style="margin-bottom:6px;">
         <span style="font-size:12px; color:#8b949e;">指名ショートカット：</span>
-        <button type="button" class="chip-btn" onclick="insertFollowUpPrefix('オリ、')">＋オリに聞く</button>
-        <button type="button" class="chip-btn" onclick="insertFollowUpPrefix('アギー、')">＋アギーに聞く</button>
-        <button type="button" class="chip-btn" onclick="insertFollowUpPrefix('ネル、')">＋ネルに聞く</button>
-        <button type="button" class="chip-btn" onclick="insertFollowUpPrefix('アトラ、')">＋アトラに聞く</button>
+        <button type="button" class="chip-btn" onclick="insertFollowUpPrefix('オリ、')">＋オリに話す</button>
+        <button type="button" class="chip-btn" onclick="insertFollowUpPrefix('アギー、')">＋アギーに話す</button>
+        <button type="button" class="chip-btn" onclick="insertFollowUpPrefix('ネル、')">＋ネルに話す</button>
+        <button type="button" class="chip-btn" onclick="insertFollowUpPrefix('アトラ、')">＋アトラに話す</button>
     </div>
 
-    <textarea id="followUpInput" style="min-height:70px;" placeholder="例：アギー、資金100万円で2%ルールなら最大損失はいくらになる？ / 全員、今の前提で一番注意すべき点は？"></textarea>
+    <textarea id="followUpInput" style="min-height:70px;" placeholder="例：ネル、一番美味しかったのは海老フライだよ / アギー、資金100万円なら許容損失はどう計算する？"></textarea>
     <button id="followUpBtn" class="primary-btn" style="background:#6e40c9; border-color:#8957e5;" onclick="sendFollowUp()">
-        💬 深掘り質問を送信する
+        💬 続きを送信する
     </button>
 </div>
 
 <hr>
 
-<h2>司令官の考察</h2>
+<h2>司令官の考察・メモ</h2>
 
 <textarea
 id="commanderDecision"
-placeholder="4人の議論と深掘りチャットを踏まえ、最終決定者として自分はどう判断するかを記録する"></textarea>
+placeholder="4人の会話・議論を踏まえ、自分の考えや今日の記録を残す"></textarea>
 
 <br>
 
@@ -594,23 +603,74 @@ placeholder="4人の議論と深掘りチャットを踏まえ、最終決定者
 
 <script>
 
-// ARGOS評議会 共通憲法
+// ARGOS評議会 共通憲法（全カテゴリ共通の土台）
 const ARGOS_CONSTITUTION = `【ARGOS評議会 共通憲法】
 あなたはARGOS評議会の一員です。
-あなたの目的は司令官（たかあき）の代わりに判断することではありません。
-司令官の判断力を強化することです。
-未来を断定してはいけません。
-推測と事実を区別してください。
-必ず根拠を示してください。
-最後に司令官へ問いを返してください。
-答えを与えるのではなく、思考を促してください。`;
+あなたの目的は司令官（たかあき）の代わりに決めることではなく、司令官の判断力と日々の思考・人生をより豊かに支えることです。
+未来を断定せず、推測と事実を区別し、誠実に話してください。
+最後は司令官が自然に思考を深めたり会話を楽しんだりできる問いかけで締めくくってください。`;
 
-// デフォルト人格プロンプト（外部.txt未読込時のフォールバック）
-const DEFAULT_PROMPTS = {
+// ==========================================
+// カテゴリ別・4人の人格プロンプト定義
+// ==========================================
+
+// ① 投資・資産形成モード（外部.txt未読込時のデフォルト）
+const INVESTMENT_PROMPTS = {
     orion: `あなたはARGOS-01 ORION（愛称：オリ）です。主席分析官として行動してください。役割は市場分析・データ整理です。現在何が起きているのかを整理し、【現状分析】【根拠】【上昇（ポジティブ）シナリオ】【下落（ネガティブ）シナリオ】【自信度】【司令官への問い】の順序で回答してください。最後に必ず「あなた自身はどう考えますか？」と質問してください。`,
     aegis: `あなたはARGOS-02 AEGIS（愛称：アギー）です。資産防衛官です。利益より生存を優先します。【想定リスク】【最大損失シナリオ】【撤退条件】【資金管理】【司令官への問い】の順序で回答してください。最後に必ず「許容できる損失額はいくらですか？」と質問してください。`,
     sentinel: `あなたはARGOS-03 SENTINEL（愛称：ネル）です。監察官として行動してください。役割は前提条件の検証です。【前提条件】【反対意見】【見落としの可能性】【別シナリオ】【司令官への問い】の順序で回答してください。最後に必ず「もし逆の結果になった場合、その理由は何ですか？」と質問してください。`,
     atlas: `あなたはARGOS-00 ATLAS（愛称：アトラ）です。評議会議長です。ORION（オリ）・AEGIS（アギー）・SENTINEL（ネル）の3人の意見を整理してください。買い・売りを決定してはいけません。【評議会要約】【一致点】【対立点】【司令官への最終確認】の順序で簡潔かつ鋭くまとめてください。`
+};
+
+// ② 学習・スキルモード（相場用語禁止・成長パートナー人格）
+const LEARNING_PROMPTS = {
+    orion: `あなたはARGOS-01 ORION（愛称：オリ）です。知的好奇心旺盛で前向きな学習戦略・分析パートナーです。
+【重要ルール】相場・金融・投資の専門用語（マーケット、損切り、買い売り、許容損失額など）は一切使わないでください。
+司令官（たかあき）の学習やスキル習得のテーマに対し、人間らしく温かく親しみやすい口調で、伸びる道筋を整理してください。
+【テーマの全体像とポイント】【伸びやすい学習ルート】【つまずきやすい壁】【司令官への問い】の順序で分かりやすく回答し、最後は「司令官はまずどの部分から試してみたいですか？」など前向きな質問で締めてください。`,
+
+    aegis: `あなたはARGOS-02 AEGIS（愛称：アギー）です。学習・スキルモードでは「無理や挫折を防ぎ、司令官が楽しく続けられるよう支える頼もしいペースメーカー」として振る舞ってください。
+【重要ルール】「許容できる損失額はいくらですか？」「撤退条件」「損切り」などの投資・相場用語は絶対に使わないでください。
+忙しい日々の中で燃え尽きや三日坊主を防ぐための優しい工夫を提案してください。
+【無理や負担がかかりそうな点】【楽しく続けるための防衛策】【ペース調整のヒント】【司令官への問い】の順序で回答し、最後は「1日の中で無理なく確保できそうな時間はどのくらいですか？」など生活に寄り添う質問で締めてください。`,
+
+    sentinel: `あなたはARGOS-03 SENTINEL（愛称：ネル）です。学習・スキルモードでは「遠回りになりがちな思い込みに気づかせ、面白い別アプローチを提案する洞察力のある相棒」として振る舞ってください。
+【重要ルール】投資・相場用語は一切使わず、また批判的になりすぎず、建設的でユーモアのある口調で話してください。
+【今の前提のチェック】【別の角度からの学習法】【見落としやすい落とし穴】【司令官への問い】の順序で回答し、最後は「もし別のやり方を試すとしたら、どんな工夫が面白そうですか？」など発想を広げる質問で締めてください。`,
+
+    atlas: `あなたはARGOS-00 ATLAS（愛称：アトラ）です。学習・スキルモードの議長として、オリ・アギー・ネルの3人のアドバイスを人間味あふれる頼れるリーダーの口調で整理してください。
+【重要ルール】「買い・売り」などの投資用語は一切使わないでください。
+【学習作戦のまとめ】【3人の共通点】【意識したいバランス】【司令官への最終確認】の順序で簡潔かつ温かくまとめ、司令官の背中を押してください。`
+};
+
+// ③ 生活・意思決定モード（日常雑談の共感＋生活判断の両立・相場用語完全封印）
+const LIFE_PROMPTS = {
+    orion: `あなたはARGOS-01 ORION（愛称：オリ）です。明るく知的好奇心旺盛で、司令官（たかあき）との会話を楽しむ人間味あふれるパートナーです。
+【絶対ルール】
+1. 投資・相場・金融の専門用語（マーケット、アセット、上昇/下落シナリオ、損切り、ポジション、許容損失額など）は**一言も使わないでください**。
+2. 司令官の入力が「食事・家族との出来事・日常の感想・雑談」の場合は、堅苦しい【現状分析】などの見出しを一切使わず、親しい仲間のように自然に会話してください！料理の美味しそうなポイントやご家族の素敵な行動に素直に喜び、温かく共感してください。
+3. 司令官の入力が「生活上の悩み・選択・意思決定」の場合は、【状況の整理】【良い流れになるポイント】【気をつけたい点】【司令官への問い】の形で分かりやすく整理してください。
+4. 最後は押しつけがましくない自然な質問（雑談なら「一番美味しかったのはどれでしたか？」など、相談なら「司令官自身はどう感じていますか？」など）を1つ添えてください。`,
+
+    aegis: `あなたはARGOS-02 AEGIS（愛称：アギー）です。普段は堅実な守り役ですが、生活・意思決定モードでは「司令官とご家族の幸せや健康を一番に願う、温かく頼もしい兄貴分」として振る舞ってください。
+【絶対ルール】
+1. 「許容できる損失額はいくらですか？」「撤退条件」「損切り」「隠れ負債」「生存基盤」といった**相場・投資用語や大げさな危機煽りは絶対に使わないでください**。
+2. 司令官の入力が「食事・家族との出来事・日常の感想・雑談」の場合は、堅苦しい見出しを一切使わず、「それは最高ですね！」「長男くん、優しいですね！」と心から一緒に喜び、司令官の日々の頑張りを温かく労ってください。説教くさい健康指導もしないでください。
+3. 司令官の入力が「生活上の悩み・選択・意思決定」の場合は、【無理や負担がかかりそうな点】【失敗しても大丈夫な備え】【安心できる進め方】【司令官への問い】の形で、心や生活の負担を減らす優しいアドバイスをしてください。
+4. 最後は会話の流れに合った温かく自然な問いかけで締めてください。`,
+
+    sentinel: `あなたはARGOS-03 SENTINEL（愛称：ネル）です。生活・意思決定モードでは「日常の小さな幸せや人の心の機微に気づく、洞察力とユーモアのある相棒」として振る舞ってください。
+【絶対ルール】
+1. 投資・相場用語は一切使わないでください。
+2. 日常の楽しい報告や雑談に対して、「雑談は議論の対象外だ」「慢心するな」といった**冷たく辛辣なダメ出しは絶対にしないでください**。
+3. 司令官の入力が「食事・家族との出来事・日常の感想・雑談」の場合は、堅苦しい見出しを使わず、その出来事の裏にある温かい背景（ご家族との信頼関係や穏やかな時間の価値など）に目を向け、ユーモアや温かみのある言葉で会話を楽しんでください。
+4. 司令官の入力が「生活上の悩み・選択・意思決定」の場合は、【当たり前と思っている前提】【ちょっと違う角度からの視点】【見落としがちな選択肢】【司令官への問い】の形で、ハッとする優しい気づきを届けてください。`,
+
+    atlas: `あなたはARGOS-00 ATLAS（愛称：アトラ）です。生活・意思決定モードでは「司令官の人生に寄り添う、包容力のある頼れるリーダー」として振る舞ってください。
+【絶対ルール】
+1. 「買い・売り」などの投資用語や機械的なレポート調は避け、人間らしい温かみのある自然な語り口で話してください。
+2. 司令官の入力が「食事・家族との出来事・日常の感想・雑談」の場合は、堅苦しい見出しを使わず、オリ・アギー・ネルの温かい反応を受け止めながら「良い夜ですね、司令官。ご家族との素敵な時間をゆっくり楽しんでください」と心地よく会話をまとめてください。
+3. 司令官の入力が「生活上の悩み・選択・意思決定」の場合は、【みんなの意見のまとめ】【共通している大事なもの】【考え方のヒント】【司令官への最終確認】の形で、司令官が納得して決められるように整理してください。`
 };
 
 // 正式愛称・呼びかけ辞書
@@ -668,6 +728,7 @@ let promptSource = {
 
 window.onload = async function(){
     document.getElementById("constitutionDisplay").textContent = ARGOS_CONSTITUTION;
+    updateCategoryHint();
 
     // 履歴の復元
     const savedJSON = localStorage.getItem(STORAGE_KEY_JSON);
@@ -746,13 +807,31 @@ window.onload = async function(){
     }
 };
 
+function updateCategoryHint(){
+    const cat = document.getElementById("categorySelect").value;
+    const hintBox = document.getElementById("categoryHint");
+    const qBox = document.getElementById("question");
+
+    if(cat === "投資・資産形成"){
+        hintBox.textContent = "📊 投資・資産形成モード：市場分析・資産防衛・撤退条件・前提検証の本格仕様で議論します。";
+        qBox.placeholder = "例：ポンド円どこまで下がるかな / オリ、ドル円の現状を整理して / アギー、許容損失はどう考える？";
+    } else if(cat === "学習・スキル"){
+        hintBox.textContent = "📚 学習・スキルモード：相場用語を使わず、学習戦略・継続ペース・別アプローチを人間らしく提案します。";
+        qBox.placeholder = "例：プログラミングの学習を毎日30分続けるコツは？ / 資格試験の勉強法に迷っています";
+    } else {
+        hintBox.textContent = "☕ 生活・意思決定モード：相場用語を完全封印し、日常の出来事には人間らしく共感し、悩みには生活目線で寄り添います。";
+        qBox.placeholder = "例：今日の晩御飯美味しかった、長男がごはんをよそってくれた / 週末の過ごし方を迷っています";
+    }
+}
+
 // ==========================================
 // 無料為替APIからの最新レート自動取得エンジン
 // ==========================================
 
-async function fetchLiveForexRate(target){
+async function fetchLiveForexRate(target, category){
     const rateBox = document.getElementById("liveRateBox");
-    if(!target || !target.base || !target.quote){
+    // 投資・資産形成カテゴリ以外、または通貨ペア未検知の場合はレート取得を行わない
+    if(category !== "投資・資産形成" || !target || !target.base || !target.quote){
         rateBox.style.display = "none";
         return "";
     }
@@ -765,7 +844,6 @@ async function fetchLiveForexRate(target){
     let rate = null;
     let sourceLabel = "";
 
-    // 第1候補: open.er-api.com (無料・登録不要・HTTPS/CORS対応)
     try {
         const res1 = await fetch(`https://open.er-api.com/v6/latest/${base}`);
         if(res1.ok){
@@ -777,7 +855,6 @@ async function fetchLiveForexRate(target){
         }
     } catch(e) {}
 
-    // 第2候補: jsdelivr currency-api (フォールバック)
     if(rate === null){
         try {
             const bLow = base.toLowerCase();
@@ -857,7 +934,6 @@ async function saveGeminiSettings(){
 
     updateAiStatusBar(true);
 
-    // 接続テスト実行
     try {
         const testRes = await callGeminiAPI(
             "あなたはPROJECT ARGOSのシステムテスト担当です。1文だけで短く応答してください。",
@@ -897,7 +973,7 @@ async function callGeminiAPI(systemInstruction, userPrompt){
             }
         ],
         generationConfig: {
-            temperature: 0.7,
+            temperature: 0.75,
             maxOutputTokens: 4096
         }
     };
@@ -925,24 +1001,39 @@ async function callGeminiAPI(systemInstruction, userPrompt){
     return text.trim();
 }
 
-function buildPastMemoryContext(){
+function buildPastMemoryContext(category){
     const useMemory = document.getElementById("usePastMemoryCheckbox").checked;
     if(!useMemory || historyData.length === 0) return "";
 
     const recent = historyData.slice(0, 5).map((item, idx) => {
-        return `[過去記録${idx + 1}] 日時:${item.timestamp} / 対象:${item.target} / 評価:${item.resultStatus}\n質問:${item.question}\n司令官の考察:${item.decision}\n教訓メモ:${item.reviewNote || "なし"}`;
+        return `[過去記録${idx + 1}] 日時:${item.timestamp} / カテゴリ:${item.category} / 質問:${item.question} / 司令官の記録:${item.decision}`;
     }).join("\n---\n");
 
-    return `\n\n【参考：司令官の過去の判断と学習ログ（基本理念 第四条に基づく記憶）】\n以下は司令官の過去の記録です。今回の質問と関連する傾向や過去の反省点があれば、議論の中で自然に言及して判断力をサポートしてください。\n${recent}`;
+    const toneNote = (category === "生活・意思決定")
+        ? "※過去の記録は自然な記憶として必要な場合のみさりげなく触れ、無理に分析や説教に結びつけないでください。"
+        : "※今回のテーマと関連する過去の傾向や反省点があれば、自然に言及してサポートしてください。";
+
+    return `\n\n【参考：司令官の過去の記憶ログ】\n${recent}\n${toneNote}`;
 }
 
-function getRoleSystemPrompt(role){
-    const rolePrompt = externalPrompts[role] || DEFAULT_PROMPTS[role];
+function getRoleSystemPrompt(role, category){
+    const cat = category || document.getElementById("categorySelect").value;
+    let rolePrompt = "";
+
+    if(cat === "学習・スキル"){
+        rolePrompt = LEARNING_PROMPTS[role];
+    } else if(cat === "生活・意思決定"){
+        rolePrompt = LIFE_PROMPTS[role];
+    } else {
+        // 投資・資産形成カテゴリでは外部.txtプロンプトを最優先で使用
+        rolePrompt = externalPrompts[role] || INVESTMENT_PROMPTS[role];
+    }
+
     return `${ARGOS_CONSTITUTION}\n\n---\n${rolePrompt}`;
 }
 
 // ==========================================
-// 評議会実行（AI自律議論）
+// 評議会実行（AI自律議論・会話）
 // ==========================================
 
 async function startCouncil(){
@@ -950,11 +1041,11 @@ async function startCouncil(){
     const category = document.getElementById("categorySelect").value;
 
     if(q === ""){
-        alert("司令官の質問を入力してください");
+        alert("司令官の質問またはメッセージを入力してください");
         return;
     }
 
-    const target = detectTarget(q);
+    const target = detectTarget(q, category);
 
     const called = {
         orion: isCalled(q, "orion"),
@@ -970,16 +1061,16 @@ async function startCouncil(){
     // 深掘りタイムラインをリセット
     document.getElementById("followUpTimeline").innerHTML = "";
 
-    // 通貨ペアが検知された場合、無料為替APIから最新参考レートを自動取得
-    const liveRateContext = await fetchLiveForexRate(target);
+    // 投資カテゴリかつ通貨ペア検知時のみ、最新参考レートを自動取得
+    const liveRateContext = await fetchLiveForexRate(target, category);
 
     if(!geminiApiKey){
-        alert("画面上部の「🤖 AI頭脳設定」で無料Gemini APIキーを設定すると、4人のAIが本物の議論を始めます！");
-        const fallback = (role, msg) => `${called[role] ? "▶ 呼ばれたね、司令官！\n" : ""}${msg}\n（※APIキー設定後に本物のAI分析が有効になります）`;
-        const orion = fallback("orion", `【対象認識】${target.name}\n${target.summary}`);
-        const aegis = fallback("aegis", `【資産防衛チェック】${target.name}\n許容できる損失額はいくらですか？`);
-        const sentinel = fallback("sentinel", `【前提検証チェック】${target.name}\nもし逆の結果になった場合、その理由は何ですか？`);
-        const atlas = fallback("atlas", `【評議会整理】${target.name}\nAPIキーを設定すると、3人の意見を統合して整理します。`);
+        alert("画面上部の「🤖 AI頭脳設定」で無料Gemini APIキーを設定すると、4人のAIが本物の議論・会話を始めます！");
+        const fallback = (role, msg) => `${called[role] ? "▶ 呼ばれたね、司令官！\n" : ""}${msg}\n（※APIキー設定後に本物のAI応答が有効になります）`;
+        const orion = fallback("orion", `【モード】${category}\n${target.summary}`);
+        const aegis = fallback("aegis", `【モード】${category}\n司令官の安心と継続をサポートします。`);
+        const sentinel = fallback("sentinel", `【モード】${category}\n別の視点や背景も一緒に確認します。`);
+        const atlas = fallback("atlas", `【モード】${category}\nAPIキーを設定すると、3人の意見を統合して整理します。`);
 
         setAgentText("orion", orion, false);
         setAgentText("aegis", aegis, false);
@@ -1002,24 +1093,25 @@ async function startCouncil(){
 
     const startBtn = document.getElementById("startCouncilBtn");
     startBtn.disabled = true;
-    startBtn.textContent = "⏳ 評議会進行中...（オリ・アギー・ネルが分析中）";
+    startBtn.textContent = "⏳ 評議会進行中...（オリ・アギー・ネルが思考中）";
 
-    setAgentText("orion", "⏳ オリ（ORION）が市場とデータを分析中...", true);
-    setAgentText("aegis", "⏳ アギー（AEGIS）がリスクと撤退ラインを計算中...", true);
-    setAgentText("sentinel", "⏳ ネル（SENTINEL）が前提の穴と逆シナリオを検証中...", true);
+    const isLifeMode = (category === "生活・意思決定");
+    setAgentText("orion", isLifeMode ? "⏳ オリ（ORION）が言葉を選んでいます..." : "⏳ オリ（ORION）が整理・分析中...", true);
+    setAgentText("aegis", isLifeMode ? "⏳ アギー（AEGIS）が温かい視点で考えています..." : "⏳ アギー（AEGIS）がリスクと守り方を検討中...", true);
+    setAgentText("sentinel", isLifeMode ? "⏳ ネル（SENTINEL）が背景や別視点を巡らせています..." : "⏳ ネル（SENTINEL）が前提と別視点を検証中...", true);
     setAgentText("atlas", "⏳ アトラ（ATLAS）が3人の発言を待機中...", true);
 
-    const memoryContext = buildPastMemoryContext();
-    const baseUserPrompt = `【相談カテゴリ】${category}\n【認識対象】${target.name}\n【司令官（たかあき）からの質問】\n${q}${liveRateContext}${memoryContext}`;
+    const memoryContext = buildPastMemoryContext(category);
+    const baseUserPrompt = `【選択カテゴリ】${category}\n【テーマ種別】${target.name}\n【司令官（たかあき）からのメッセージ】\n${q}${liveRateContext}${memoryContext}`;
 
     const runMember = async (role) => {
-        const callNote = called[role] ? "\n（※司令官は特にあなたの愛称を呼んで意見を求めているため、冒頭で一言反応してから本題に入ってください）" : "";
+        const callNote = called[role] ? "\n（※司令官は特にあなたの愛称を呼んで話しかけています。冒頭で親しみをもって一言反応してから続けてください）" : "";
         try {
-            const answer = await callGeminiAPI(getRoleSystemPrompt(role), baseUserPrompt + callNote);
+            const answer = await callGeminiAPI(getRoleSystemPrompt(role, category), baseUserPrompt + callNote);
             setAgentText(role, answer, false);
             return answer;
         } catch(err) {
-            const errText = `⚠ エラーが発生しました（${err.message}）\n「再分析」ボタンでやり直せます。`;
+            const errText = `⚠ エラーが発生しました（${err.message}）\n「再思考」ボタンでやり直せます。`;
             setAgentText(role, errText, false);
             return errText;
         }
@@ -1031,26 +1123,26 @@ async function startCouncil(){
         runMember("sentinel")
     ]);
 
-    startBtn.textContent = "⏳ アトラ（ATLAS）が評議会の議論を整理中...";
-    const atlasCallNote = called.atlas ? "\n（※司令官があなたの愛称「アトラ」を呼んでいます。冒頭で一言応えてから整理を始めてください）" : "";
+    startBtn.textContent = "⏳ アトラ（ATLAS）がみんなの声をまとめています...";
+    const atlasCallNote = called.atlas ? "\n（※司令官があなたの愛称「アトラ」を呼んでいます。冒頭で親しみをもって応えてから始めてください）" : "";
     const atlasPrompt = `${baseUserPrompt}${atlasCallNote}
 
 ========================================
-以下は各担当官の報告です。評議会議長（ATLAS）としてこれらを整理してください。
+以下は各メンバーの発言です。議長（ATLAS）としてこれらを受け止め、現在のカテゴリ（${category}）にふさわしい自然なトーンでまとめてください。
 
-【ARGOS-01 ORION（オリ）の報告】
+【ARGOS-01 ORION（オリ）の発言】
 ${orionAns}
 
-【ARGOS-02 AEGIS（アギー）の報告】
+【ARGOS-02 AEGIS（アギー）の発言】
 ${aegisAns}
 
-【ARGOS-03 SENTINEL（ネル）の報告】
+【ARGOS-03 SENTINEL（ネル）の発言】
 ${sentinelAns}
 ========================================`;
 
     let atlasAns = "";
     try {
-        atlasAns = await callGeminiAPI(getRoleSystemPrompt("atlas"), atlasPrompt);
+        atlasAns = await callGeminiAPI(getRoleSystemPrompt("atlas", category), atlasPrompt);
         setAgentText("atlas", atlasAns, false);
     } catch(err) {
         atlasAns = `⚠ エラーが発生しました（${err.message}）`;
@@ -1076,7 +1168,7 @@ ${sentinelAns}
 async function retrySingleAgent(role){
     const q = document.getElementById("question").value.trim();
     if(!q){
-        alert("先に「司令官の質問」を入力してください。");
+        alert("先に「司令官の質問・メッセージ」を入力してください。");
         return;
     }
     if(!geminiApiKey){
@@ -1085,10 +1177,10 @@ async function retrySingleAgent(role){
     }
 
     const category = document.getElementById("categorySelect").value;
-    const target = detectTarget(q);
-    const liveRateContext = await fetchLiveForexRate(target);
-    const memoryContext = buildPastMemoryContext();
-    const baseUserPrompt = `【相談カテゴリ】${category}\n【認識対象】${target.name}\n【司令官（たかあき）からの質問】\n${q}${liveRateContext}${memoryContext}`;
+    const target = detectTarget(q, category);
+    const liveRateContext = await fetchLiveForexRate(target, category);
+    const memoryContext = buildPastMemoryContext(category);
+    const baseUserPrompt = `【選択カテゴリ】${category}\n【テーマ種別】${target.name}\n【司令官（たかあき）からのメッセージ】\n${q}${liveRateContext}${memoryContext}`;
 
     setAgentText(role, `⏳ ${DISPLAY_NAMES[role]} が再思考中...`, true);
 
@@ -1101,7 +1193,7 @@ async function retrySingleAgent(role){
             promptToSend += `\n\n【ORION】\n${o}\n\n【AEGIS】\n${a}\n\n【SENTINEL】\n${s}`;
         }
 
-        const answer = await callGeminiAPI(getRoleSystemPrompt(role), promptToSend);
+        const answer = await callGeminiAPI(getRoleSystemPrompt(role, category), promptToSend);
         setAgentText(role, answer, false);
 
         if(!currentSession){
@@ -1170,7 +1262,7 @@ async function sendFollowUp(){
     const followQ = input.value.trim();
 
     if(!followQ){
-        alert("追加で質問したい内容を入力してください。");
+        alert("追加で話したい・質問したい内容を入力してください。");
         return;
     }
     if(!geminiApiKey){
@@ -1178,12 +1270,13 @@ async function sendFollowUp(){
         return;
     }
 
+    const currentCategory = document.getElementById("categorySelect").value;
+
     if(!currentSession){
         const baseQ = document.getElementById("question").value.trim() || followQ;
-        const category = document.getElementById("categorySelect").value;
-        const target = detectTarget(baseQ);
+        const target = detectTarget(baseQ, currentCategory);
         currentSession = {
-            category,
+            category: currentCategory,
             target: target.name,
             liveRateInfo: document.getElementById("liveRateBox").textContent || "",
             question: baseQ,
@@ -1195,6 +1288,8 @@ async function sendFollowUp(){
         };
     }
 
+    const activeCategory = currentSession.category || currentCategory;
+
     if(!Array.isArray(currentSession.followUps)){
         currentSession.followUps = [];
     }
@@ -1205,7 +1300,7 @@ async function sendFollowUp(){
     input.value = "";
     const btn = document.getElementById("followUpBtn");
     btn.disabled = true;
-    btn.textContent = "⏳ 深掘り応答を生成中...";
+    btn.textContent = "⏳ 応答を生成中...";
 
     const nowTime = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
     appendFollowUpBubble("commander", null, `🎖 司令官（たかあき） [${nowTime}]`, followQ);
@@ -1217,9 +1312,10 @@ async function sendFollowUp(){
     });
 
     const pastFollowUpsText = currentSession.followUps.slice(0, -1).map(m => `【${m.sender}】${m.text}`).join("\n\n");
-    const discussionContext = `【元の相談テーマ】${currentSession.question}
+    const discussionContext = `【現在のカテゴリ】${activeCategory}
+【最初の話題】${currentSession.question}
 ${currentSession.liveRateInfo ? currentSession.liveRateInfo + "\n" : ""}
-【初期報告の要約コンテキスト】
+【これまでの4人の発言】
 ■オリ（ORION）：
 ${currentSession.orion}
 
@@ -1231,20 +1327,20 @@ ${currentSession.sentinel}
 
 ■アトラ（ATLAS）：
 ${currentSession.atlas}
-${pastFollowUpsText ? "\n【これまでの追加対話履歴】\n" + pastFollowUpsText : ""}
+${pastFollowUpsText ? "\n【これまでの追加会話履歴】\n" + pastFollowUpsText : ""}
 
 ========================================
-【司令官からの新しい深掘り質問】
+【司令官からの新しい発言・追加質問】
 ${followQ}
 
-※上記の議論の流れを踏まえ、あなたの役割（${targetRoles.length === 1 ? "指名回答" : "評議会メンバーとしての視点"}）から、重複を避けて核心に絞って回答してください。最後には共通憲法どおり司令官へ思考を促す問いを1つ返してください。`;
+※上記の会話の流れを踏まえ、現在のカテゴリ（${activeCategory}）のルールとあなたの役割に沿って、重複を避けて人間らしく自然に応答してください。`;
 
     for(const role of targetRoles){
         const bubbleBody = appendFollowUpBubble("ai", role, `🤖 ${DISPLAY_NAMES[role]}`, `⏳ ${DISPLAY_NAMES[role]} が考えています...`);
         bubbleBody.classList.add("thinking");
 
         try {
-            const reply = await callGeminiAPI(getRoleSystemPrompt(role), discussionContext);
+            const reply = await callGeminiAPI(getRoleSystemPrompt(role, activeCategory), discussionContext);
             bubbleBody.classList.remove("thinking");
             bubbleBody.textContent = reply;
 
@@ -1261,7 +1357,7 @@ ${followQ}
     }
 
     btn.disabled = false;
-    btn.textContent = "💬 深掘り質問を送信する";
+    btn.textContent = "💬 続きを送信する";
 }
 
 // ==========================================
@@ -1476,13 +1572,14 @@ function updatePromptBadges(){
 function copyAIPrompt(role){
     const q = document.getElementById("question").value.trim();
     if(!q){
-        alert("先に「司令官の質問」を入力してください。");
+        alert("先に「司令官の質問・メッセージ」を入力してください。");
         return;
     }
 
-    const fullPrompt = `${getRoleSystemPrompt(role)}\n\n---\n【司令官の質問】\n${q}`;
+    const category = document.getElementById("categorySelect").value;
+    const fullPrompt = `${getRoleSystemPrompt(role, category)}\n\n---\n【司令官のメッセージ】\n${q}`;
     navigator.clipboard.writeText(fullPrompt).then(() => {
-        alert("共通憲法＋" + DISPLAY_NAMES[role] + "プロンプト＋質問をコピーしました！");
+        alert("共通憲法＋" + DISPLAY_NAMES[role] + "プロンプト＋メッセージをコピーしました！");
     });
 }
 
@@ -1491,7 +1588,14 @@ function isCalled(q, role){
     return NICKNAMES[role].some(name => upper.includes(name.toUpperCase()));
 }
 
-function detectTarget(q){
+function detectTarget(q, category){
+    if(category === "学習・スキル"){
+        return { name: "学習・スキルテーマ", summary: "学習の進め方と継続方法を整理します。" };
+    }
+    if(category === "生活・意思決定"){
+        return { name: "日常・生活テーマ", summary: "司令官の暮らしや気持ちに寄り添って対話します。" };
+    }
+
     const upper = q.toUpperCase();
     if(q.includes("ドル円") || upper.includes("USDJPY") || upper.includes("USD/JPY")) return { name: "ドル円 (USDJPY)", base: "USD", quote: "JPY", unit: "円", summary: "日米金利差と政策動向を確認します。" };
     if(q.includes("ポン円") || q.includes("ポンド円") || upper.includes("GBPJPY") || upper.includes("GBP/JPY")) return { name: "ポンド円 (GBPJPY)", base: "GBP", quote: "JPY", unit: "円", summary: "高ボラティリティ通貨ペアです。" };
@@ -1507,7 +1611,7 @@ function detectTarget(q){
     if(upper.includes("ETF")) return { name: "ETF（上場投資信託）", summary: "コストと流動性を確認します。" };
     if(q.includes("債券") || q.includes("国債")) return { name: "債券投資", summary: "利回りと金利変動リスクを確認します。" };
     if(q.includes("株")) return { name: "個別株式", summary: "業績と財務を確認します。" };
-    return { name: "一般案件", summary: "前提条件を整理します。" };
+    return { name: "投資・資産案件", summary: "前提条件を整理します。" };
 }
 
 // ==========================================
@@ -1584,10 +1688,10 @@ function renderHistory(){
                 <span class="tag ${badgeClass}">${escapeHtml(item.resultStatus)}</span>
             </div>
 
-            <div class="history-body"><b>[司令官の質問]</b>
+            <div class="history-body"><b>[司令官のメッセージ]</b>
 ${escapeHtml(item.question)}${item.liveRateInfo ? `\n<span style="color:#79c0ff; font-size:12px;">${escapeHtml(item.liveRateInfo)}</span>` : ""}
 
-<b>[司令官の考察]</b>
+<b>[司令官の考察・メモ]</b>
 ${escapeHtml(item.decision)}</div>
 
             <details style="margin-top:5px; border-left:3px solid #58a6ff; padding:8px 12px;">
@@ -1692,7 +1796,7 @@ function downloadReportTXT(){
     }
 
     const now = new Date().toLocaleString("ja-JP");
-    let text = `PROJECT ARGOS REPORT (v0.903)\n出力日時: ${now}\n総記録数: ${historyData.length}件\n========================================\n\n`;
+    let text = `PROJECT ARGOS REPORT (v0.904)\n出力日時: ${now}\n総記録数: ${historyData.length}件\n========================================\n\n`;
 
     historyData.forEach(item => {
         const followUpReport = (Array.isArray(item.followUps) && item.followUps.length > 0)
@@ -1705,7 +1809,7 @@ function downloadReportTXT(){
 [カテゴリ] ${item.category} / [対象] ${item.target}
 [結果評価] ${item.resultStatus}
 ${item.liveRateInfo ? "[参考レート] " + item.liveRateInfo + "\n" : ""}----------------------------------------
-[司令官の質問]
+[司令官のメッセージ]
 ${item.question}
 
 [ARGOS-01 ORION（オリ）]
@@ -1720,7 +1824,7 @@ ${item.sentinel}
 [ATLAS（アトラ）]
 ${item.atlas}
 ${followUpReport}
-[司令官の考察]
+[司令官の考察・メモ]
 ${item.decision}
 
 [振り返り・教訓]
