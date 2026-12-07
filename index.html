@@ -798,12 +798,7 @@ async function fetchLiveForexRate(target){
         const formattedRate = rate.toFixed(decimals);
         const nowStr = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
         rateBox.textContent = `💱 自動取得参考レート：1 ${base} ＝ ${formattedRate} ${target.unit}（${nowStr} 取得 / ${sourceLabel}）`;
-        return `
-
-【システム自動取得データ（最新参考レート）】
-・対象通貨ペア：${target.name}
-・現在参考レート：1 ${base} ＝ ${formattedRate} ${target.unit}（取得時刻：${nowStr}）
-※上記はシステムが無料為替APIから自動取得した事実データです。この価格水準を前提として分析・リスク管理を行ってください。`;
+        return `\n\n【システム自動取得データ（最新参考レート）】\n・対象通貨ペア：${target.name}\n・現在参考レート：1 ${base} ＝ ${formattedRate} ${target.unit}（取得時刻：${nowStr}）\n※上記はシステムが無料為替APIから自動取得した事実データです。この価格水準を前提として分析・リスク管理を行ってください。`;
     } else {
         rateBox.textContent = `💱 参考レートの自動取得をスキップしました（ネットワーク状況により取得不可・議論はそのまま続行します）`;
         return "";
@@ -868,11 +863,9 @@ async function saveGeminiSettings(){
             "あなたはPROJECT ARGOSのシステムテスト担当です。1文だけで短く応答してください。",
             "接続テストです。起動完了の挨拶をしてください。"
         );
-        alert("接続成功！AIからの応答：
-" + testRes);
+        alert("接続成功！AIからの応答：\n" + testRes);
     } catch(err) {
-        alert("APIキーは保存しましたが、接続テストでエラーが出ました：
-" + err.message);
+        alert("APIキーは保存しましたが、接続テストでエラーが出ました：\n" + err.message);
     }
 }
 
@@ -937,27 +930,15 @@ function buildPastMemoryContext(){
     if(!useMemory || historyData.length === 0) return "";
 
     const recent = historyData.slice(0, 5).map((item, idx) => {
-        return `[過去記録${idx + 1}] 日時:${item.timestamp} / 対象:${item.target} / 評価:${item.resultStatus}
-質問:${item.question}
-司令官の考察:${item.decision}
-教訓メモ:${item.reviewNote || "なし"}`;
-    }).join("
----
-");
+        return `[過去記録${idx + 1}] 日時:${item.timestamp} / 対象:${item.target} / 評価:${item.resultStatus}\n質問:${item.question}\n司令官の考察:${item.decision}\n教訓メモ:${item.reviewNote || "なし"}`;
+    }).join("\n---\n");
 
-    return `
-
-【参考：司令官の過去の判断と学習ログ（基本理念 第四条に基づく記憶）】
-以下は司令官の過去の記録です。今回の質問と関連する傾向や過去の反省点があれば、議論の中で自然に言及して判断力をサポートしてください。
-${recent}`;
+    return `\n\n【参考：司令官の過去の判断と学習ログ（基本理念 第四条に基づく記憶）】\n以下は司令官の過去の記録です。今回の質問と関連する傾向や過去の反省点があれば、議論の中で自然に言及して判断力をサポートしてください。\n${recent}`;
 }
 
 function getRoleSystemPrompt(role){
     const rolePrompt = externalPrompts[role] || DEFAULT_PROMPTS[role];
-    return `${ARGOS_CONSTITUTION}
-
----
-${rolePrompt}`;
+    return `${ARGOS_CONSTITUTION}\n\n---\n${rolePrompt}`;
 }
 
 // ==========================================
@@ -994,17 +975,11 @@ async function startCouncil(){
 
     if(!geminiApiKey){
         alert("画面上部の「🤖 AI頭脳設定」で無料Gemini APIキーを設定すると、4人のAIが本物の議論を始めます！");
-        const fallback = (role, msg) => `${called[role] ? "▶ 呼ばれたね、司令官！
-" : ""}${msg}
-（※APIキー設定後に本物のAI分析が有効になります）`;
-        const orion = fallback("orion", `【対象認識】${target.name}
-${target.summary}`);
-        const aegis = fallback("aegis", `【資産防衛チェック】${target.name}
-許容できる損失額はいくらですか？`);
-        const sentinel = fallback("sentinel", `【前提検証チェック】${target.name}
-もし逆の結果になった場合、その理由は何ですか？`);
-        const atlas = fallback("atlas", `【評議会整理】${target.name}
-APIキーを設定すると、3人の意見を統合して整理します。`);
+        const fallback = (role, msg) => `${called[role] ? "▶ 呼ばれたね、司令官！\n" : ""}${msg}\n（※APIキー設定後に本物のAI分析が有効になります）`;
+        const orion = fallback("orion", `【対象認識】${target.name}\n${target.summary}`);
+        const aegis = fallback("aegis", `【資産防衛チェック】${target.name}\n許容できる損失額はいくらですか？`);
+        const sentinel = fallback("sentinel", `【前提検証チェック】${target.name}\nもし逆の結果になった場合、その理由は何ですか？`);
+        const atlas = fallback("atlas", `【評議会整理】${target.name}\nAPIキーを設定すると、3人の意見を統合して整理します。`);
 
         setAgentText("orion", orion, false);
         setAgentText("aegis", aegis, false);
@@ -1035,21 +1010,16 @@ APIキーを設定すると、3人の意見を統合して整理します。`);
     setAgentText("atlas", "⏳ アトラ（ATLAS）が3人の発言を待機中...", true);
 
     const memoryContext = buildPastMemoryContext();
-    const baseUserPrompt = `【相談カテゴリ】${category}
-【認識対象】${target.name}
-【司令官（たかあき）からの質問】
-${q}${liveRateContext}${memoryContext}`;
+    const baseUserPrompt = `【相談カテゴリ】${category}\n【認識対象】${target.name}\n【司令官（たかあき）からの質問】\n${q}${liveRateContext}${memoryContext}`;
 
     const runMember = async (role) => {
-        const callNote = called[role] ? "
-（※司令官は特にあなたの愛称を呼んで意見を求めているため、冒頭で一言反応してから本題に入ってください）" : "";
+        const callNote = called[role] ? "\n（※司令官は特にあなたの愛称を呼んで意見を求めているため、冒頭で一言反応してから本題に入ってください）" : "";
         try {
             const answer = await callGeminiAPI(getRoleSystemPrompt(role), baseUserPrompt + callNote);
             setAgentText(role, answer, false);
             return answer;
         } catch(err) {
-            const errText = `⚠ エラーが発生しました（${err.message}）
-「再分析」ボタンでやり直せます。`;
+            const errText = `⚠ エラーが発生しました（${err.message}）\n「再分析」ボタンでやり直せます。`;
             setAgentText(role, errText, false);
             return errText;
         }
@@ -1062,8 +1032,7 @@ ${q}${liveRateContext}${memoryContext}`;
     ]);
 
     startBtn.textContent = "⏳ アトラ（ATLAS）が評議会の議論を整理中...";
-    const atlasCallNote = called.atlas ? "
-（※司令官があなたの愛称「アトラ」を呼んでいます。冒頭で一言応えてから整理を始めてください）" : "";
+    const atlasCallNote = called.atlas ? "\n（※司令官があなたの愛称「アトラ」を呼んでいます。冒頭で一言応えてから整理を始めてください）" : "";
     const atlasPrompt = `${baseUserPrompt}${atlasCallNote}
 
 ========================================
@@ -1119,10 +1088,7 @@ async function retrySingleAgent(role){
     const target = detectTarget(q);
     const liveRateContext = await fetchLiveForexRate(target);
     const memoryContext = buildPastMemoryContext();
-    const baseUserPrompt = `【相談カテゴリ】${category}
-【認識対象】${target.name}
-【司令官（たかあき）からの質問】
-${q}${liveRateContext}${memoryContext}`;
+    const baseUserPrompt = `【相談カテゴリ】${category}\n【認識対象】${target.name}\n【司令官（たかあき）からの質問】\n${q}${liveRateContext}${memoryContext}`;
 
     setAgentText(role, `⏳ ${DISPLAY_NAMES[role]} が再思考中...`, true);
 
@@ -1132,16 +1098,7 @@ ${q}${liveRateContext}${memoryContext}`;
             const o = document.getElementById("text-orion").textContent;
             const a = document.getElementById("text-aegis").textContent;
             const s = document.getElementById("text-sentinel").textContent;
-            promptToSend += `
-
-【ORION】
-${o}
-
-【AEGIS】
-${a}
-
-【SENTINEL】
-${s}`;
+            promptToSend += `\n\n【ORION】\n${o}\n\n【AEGIS】\n${a}\n\n【SENTINEL】\n${s}`;
         }
 
         const answer = await callGeminiAPI(getRoleSystemPrompt(role), promptToSend);
@@ -1180,7 +1137,6 @@ function setAgentText(role, text, isThinking){
 function insertFollowUpPrefix(prefix){
     const input = document.getElementById("followUpInput");
     const current = input.value.trim();
-    // すでに別の指名プレフィックスが付いていたら置き換え
     const cleaned = current.replace(/^(オリ|アギー|ネル|アトラ|ORION|AEGIS|SENTINEL|ATLAS)[、,：\s]*/i, "");
     input.value = prefix + cleaned;
     input.focus();
@@ -1222,7 +1178,6 @@ async function sendFollowUp(){
         return;
     }
 
-    // まだ評議会開始を押さずにいきなり深掘りした場合でもセッションを自動初期化
     if(!currentSession){
         const baseQ = document.getElementById("question").value.trim() || followQ;
         const category = document.getElementById("categorySelect").value;
@@ -1244,7 +1199,6 @@ async function sendFollowUp(){
         currentSession.followUps = [];
     }
 
-    // 指名されたメンバーを判定
     const calledRoles = ["orion", "aegis", "sentinel", "atlas"].filter(r => isCalled(followQ, r));
     const targetRoles = calledRoles.length > 0 ? calledRoles : ["orion", "aegis", "sentinel", "atlas"];
 
@@ -1253,7 +1207,6 @@ async function sendFollowUp(){
     btn.disabled = true;
     btn.textContent = "⏳ 深掘り応答を生成中...";
 
-    // 司令官の追加質問をタイムラインに表示＆記録
     const nowTime = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
     appendFollowUpBubble("commander", null, `🎖 司令官（たかあき） [${nowTime}]`, followQ);
     currentSession.followUps.push({
@@ -1263,13 +1216,9 @@ async function sendFollowUp(){
         text: followQ
     });
 
-    // これまでの議論の文脈を組み立てる
-    const pastFollowUpsText = currentSession.followUps.slice(0, -1).map(m => `【${m.sender}】${m.text}`).join("
-
-");
+    const pastFollowUpsText = currentSession.followUps.slice(0, -1).map(m => `【${m.sender}】${m.text}`).join("\n\n");
     const discussionContext = `【元の相談テーマ】${currentSession.question}
-${currentSession.liveRateInfo ? currentSession.liveRateInfo + "
-" : ""}
+${currentSession.liveRateInfo ? currentSession.liveRateInfo + "\n" : ""}
 【初期報告の要約コンテキスト】
 ■オリ（ORION）：
 ${currentSession.orion}
@@ -1282,9 +1231,7 @@ ${currentSession.sentinel}
 
 ■アトラ（ATLAS）：
 ${currentSession.atlas}
-${pastFollowUpsText ? "
-【これまでの追加対話履歴】
-" + pastFollowUpsText : ""}
+${pastFollowUpsText ? "\n【これまでの追加対話履歴】\n" + pastFollowUpsText : ""}
 
 ========================================
 【司令官からの新しい深掘り質問】
@@ -1292,7 +1239,6 @@ ${followQ}
 
 ※上記の議論の流れを踏まえ、あなたの役割（${targetRoles.length === 1 ? "指名回答" : "評議会メンバーとしての視点"}）から、重複を避けて核心に絞って回答してください。最後には共通憲法どおり司令官へ思考を促す問いを1つ返してください。`;
 
-    // API無料枠のレート制限を避けるため、深掘り時は1人ずつ順番に応答を取得
     for(const role of targetRoles){
         const bubbleBody = appendFollowUpBubble("ai", role, `🤖 ${DISPLAY_NAMES[role]}`, `⏳ ${DISPLAY_NAMES[role]} が考えています...`);
         bubbleBody.classList.add("thinking");
@@ -1323,7 +1269,7 @@ ${followQ}
 // ==========================================
 
 function extractConfigValue(text, key){
-    const regex = new RegExp(`["']?${key}["']?\s*:\s*["']([^"']+)["']`);
+    const regex = new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`);
     const match = text.match(regex);
     return match ? match[1].trim() : "";
 }
@@ -1534,11 +1480,7 @@ function copyAIPrompt(role){
         return;
     }
 
-    const fullPrompt = `${getRoleSystemPrompt(role)}
-
----
-【司令官の質問】
-${q}`;
+    const fullPrompt = `${getRoleSystemPrompt(role)}\n\n---\n【司令官の質問】\n${q}`;
     navigator.clipboard.writeText(fullPrompt).then(() => {
         alert("共通憲法＋" + DISPLAY_NAMES[role] + "プロンプト＋質問をコピーしました！");
     });
@@ -1630,13 +1572,7 @@ function renderHistory(){
         if(item.resultStatus === "反省あり") badgeClass = "tag-result-bad";
 
         const followUpsHtml = (Array.isArray(item.followUps) && item.followUps.length > 0)
-            ? `
-
-<b>[💬 深掘りチャット履歴 (${item.followUps.length}件)]</b>
-` + item.followUps.map(f => `・${f.sender} (${f.time || ""}):
-${f.text}`).join("
-
-")
+            ? `\n\n<b>[💬 深掘りチャット履歴 (${item.followUps.length}件)]</b>\n` + item.followUps.map(f => `・${f.sender} (${f.time || ""}):\n${f.text}`).join("\n\n")
             : "";
 
         return `
@@ -1649,8 +1585,7 @@ ${f.text}`).join("
             </div>
 
             <div class="history-body"><b>[司令官の質問]</b>
-${escapeHtml(item.question)}${item.liveRateInfo ? `
-<span style="color:#79c0ff; font-size:12px;">${escapeHtml(item.liveRateInfo)}</span>` : ""}
+${escapeHtml(item.question)}${item.liveRateInfo ? `\n<span style="color:#79c0ff; font-size:12px;">${escapeHtml(item.liveRateInfo)}</span>` : ""}
 
 <b>[司令官の考察]</b>
 ${escapeHtml(item.decision)}</div>
@@ -1757,22 +1692,11 @@ function downloadReportTXT(){
     }
 
     const now = new Date().toLocaleString("ja-JP");
-    let text = `PROJECT ARGOS REPORT (v0.903)
-出力日時: ${now}
-総記録数: ${historyData.length}件
-========================================
-
-`;
+    let text = `PROJECT ARGOS REPORT (v0.903)\n出力日時: ${now}\n総記録数: ${historyData.length}件\n========================================\n\n`;
 
     historyData.forEach(item => {
         const followUpReport = (Array.isArray(item.followUps) && item.followUps.length > 0)
-            ? `
-[深掘りチャット履歴]
-` + item.followUps.map(f => `・${f.sender} (${f.time || ""}):
-${f.text}`).join("
-
-") + "
-"
+            ? `\n[深掘りチャット履歴]\n` + item.followUps.map(f => `・${f.sender} (${f.time || ""}):\n${f.text}`).join("\n\n") + "\n"
             : "";
 
         text +=
@@ -1780,8 +1704,7 @@ ${f.text}`).join("
 [日時] ${item.timestamp}
 [カテゴリ] ${item.category} / [対象] ${item.target}
 [結果評価] ${item.resultStatus}
-${item.liveRateInfo ? "[参考レート] " + item.liveRateInfo + "
-" : ""}----------------------------------------
+${item.liveRateInfo ? "[参考レート] " + item.liveRateInfo + "\n" : ""}----------------------------------------
 [司令官の質問]
 ${item.question}
 
@@ -1802,9 +1725,7 @@ ${item.decision}
 
 [振り返り・教訓]
 ${item.reviewNote || "（未記入）"}
-========================================
-
-`;
+========================================\n\n`;
     });
 
     const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
