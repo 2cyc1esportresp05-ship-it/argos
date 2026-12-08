@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>PROJECT ARGOS v0.905</title>
+<title>PROJECT ARGOS v0.906</title>
 
 <!-- PWA / マルチデバイスアプリ化設定 -->
 <link rel="manifest" href="manifest.json">
@@ -145,6 +145,25 @@ button:disabled{
     color:white;
 }
 
+.pin-btn{
+    padding:6px 12px;
+    font-size:12px;
+    background:#21262d;
+    border:1px solid #d29922;
+    color:#e3b341;
+}
+
+.pin-btn:hover{
+    background:#342a15;
+}
+
+.pin-btn.pinned-active{
+    background:#9e6a03;
+    border-color:#d29922;
+    color:white;
+    font-weight:bold;
+}
+
 .chip-btn{
     padding:6px 11px;
     font-size:12px;
@@ -279,6 +298,25 @@ summary{
     padding-left:2px;
 }
 
+.memory-control-box{
+    background:#161b22;
+    border:1px solid #30363d;
+    border-radius:8px;
+    padding:10px 12px;
+    margin:10px 0;
+}
+
+.memory-sub-row{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    margin-top:8px;
+    padding-left:26px;
+    font-size:13px;
+    color:#8b949e;
+}
+
 .live-rate-bar{
     display:none;
     margin-top:10px;
@@ -355,7 +393,7 @@ summary{
 }
 
 .history-container{
-    max-height:600px;
+    max-height:650px;
     overflow-y:auto;
     padding-right:4px;
 }
@@ -367,6 +405,12 @@ summary{
     border-radius:8px;
     padding:15px;
     margin-bottom:15px;
+}
+
+.history-card.pinned-card{
+    border-color:#6e4c13;
+    border-left:5px solid #d29922;
+    background:#191b1e;
 }
 
 .history-meta{
@@ -388,6 +432,7 @@ summary{
     color:white;
 }
 
+.tag-pinned{ background:#9e6a03; color:#fff; font-weight:bold; }
 .tag-result-good{ background:#238636; }
 .tag-result-bad{ background:#da3633; }
 .tag-result-pending{ background:#6e7681; }
@@ -417,7 +462,7 @@ summary{
     display:flex;
     align-items:center;
     gap:8px;
-    margin:10px 0;
+    margin:4px 0;
     font-size:14px;
     color:#c9d1d9;
 }
@@ -428,12 +473,22 @@ summary{
     cursor:pointer;
 }
 
+.modal-box{
+    display:none;
+    background:#161b22;
+    border:1px solid #d29922;
+    border-radius:10px;
+    padding:15px;
+    margin-bottom:15px;
+}
+
 @media (max-width: 600px) {
     body { padding: 12px; }
     h1 { font-size: 22px; }
     h2 { font-size: 18px; }
     .primary-btn, .ai-btn { width: 100%; margin-right: 0; }
     .copy-btn { width: 100%; margin-bottom: 6px; }
+    .memory-sub-row { padding-left: 0; }
 }
 
 </style>
@@ -441,7 +496,7 @@ summary{
 
 <body>
 
-<h1>PROJECT ARGOS v0.905</h1>
+<h1>PROJECT ARGOS v0.906</h1>
 <div class="slogan">「判断を委ねない。判断を強化する。」</div>
 
 <div class="status-bar-group">
@@ -531,9 +586,23 @@ summary{
 id="question"
 placeholder="例：ポンド円どこまで下がるかな / 今日の晩御飯美味しかったよ / 英語の勉強を毎日続けるコツは？"></textarea>
 
-<div class="checkbox-row">
-    <input type="checkbox" id="usePastMemoryCheckbox" checked>
-    <label for="usePastMemoryCheckbox">過去の学習ログ（直近の判断・教訓データ）もAIに思い出させて会話する</label>
+<!-- 記憶参照・ピン留め・件数拡張コントロール -->
+<div class="memory-control-box">
+    <div class="checkbox-row">
+        <input type="checkbox" id="usePastMemoryCheckbox" checked>
+        <label for="usePastMemoryCheckbox"><b>過去の記憶・学習ログをAIに思い出させて会話する</b></label>
+    </div>
+    <div class="memory-sub-row">
+        <span>思い出す範囲：</span>
+        <select id="memoryCountSelect" style="margin-bottom:0; padding:6px 10px; font-size:13px;" onchange="saveMemoryPreference()">
+            <option value="5">📌 ピン留め全件 ＋ 直近 5件（軽量）</option>
+            <option value="10" selected>📌 ピン留め全件 ＋ 直近 10件（標準・推奨）</option>
+            <option value="20">📌 ピン留め全件 ＋ 直近 20件（記憶強化）</option>
+            <option value="30">📌 ピン留め全件 ＋ 直近 30件（長期記憶）</option>
+            <option value="0">📌 ピン留め全件のみ（直近ログは使わない）</option>
+        </select>
+        <span id="pinnedCountBadge" style="color:#e3b341; font-weight:bold;">（現在 📌 固定記憶：0件）</span>
+    </div>
 </div>
 
 <button id="startCouncilBtn" class="ai-btn" onclick="startCouncil()">
@@ -609,7 +678,10 @@ placeholder="例：ポンド円どこまで下がるかな / 今日の晩御飯�
 id="commanderDecision"
 placeholder="4人の会話・議論を踏まえ、自分の考えや今日の記録を残す"></textarea>
 
-<br>
+<div class="checkbox-row" style="margin-top:8px;">
+    <input type="checkbox" id="pinOnSaveCheckbox">
+    <label for="pinOnSaveCheckbox" style="color:#e3b341;">📌 この記録を「重要記憶（ピン留め）」として永久固定する</label>
+</div>
 
 <button class="primary-btn" onclick="saveCouncil()">
 判断保存（JSON記録＆自動同期）
@@ -617,21 +689,42 @@ placeholder="4人の会話・議論を踏まえ、自分の考えや今日の記
 
 <hr>
 
-<h2>評議会データベース（最新が上 / 全 <span id="recordCount">0</span> 件）</h2>
+<h2>評議会データベース（最新が上 / 全 <span id="recordCount">0</span> 件 / 📌固定 <span id="pinnedRecordCount">0</span> 件）</h2>
 
 <div class="history-controls">
     <select id="filterCategory" onchange="renderHistory()" style="margin-bottom:0;">
         <option value="ALL">すべてのカテゴリ</option>
+        <option value="PINNED">📌 ピン留め（重要記憶）のみ</option>
         <option value="投資・資産形成">投資・資産形成</option>
         <option value="学習・スキル">学習・スキル</option>
         <option value="生活・意思決定">生活・意思決定</option>
     </select>
 
+    <button class="pin-btn" onclick="toggleDirectPinModal()">📌 重要記憶メモを直接追加</button>
     <button onclick="downloadReportTXT()">TXTレポート出力</button>
     <button onclick="downloadJSON()">JSONバックアップ出力</button>
     <button onclick="document.getElementById('jsonImportInput').click()">JSON読込（復元）</button>
     <input type="file" id="jsonImportInput" accept=".json" style="display:none;" onchange="importJSON(event)">
     <button class="danger-btn" onclick="clearHistory()">全履歴削除</button>
+</div>
+
+<!-- 重要記憶メモの直接登録フォーム -->
+<div id="directPinModal" class="modal-box">
+    <h3 style="margin-top:0; color:#e3b341;">📌 重要記憶（ピン留めメモ）を直接登録</h3>
+    <p style="font-size:13px; color:#c9d1d9; margin-top:0;">
+    4人にずっと覚えておいてほしい基本情報（家族構成・住まい・投資マイルール・目標など）を直接登録して固定できます。<br>
+    <span style="color:#f85149;">※注意：口座番号・暗証番号・パスワード・マイナンバー・フルネームや詳細な住所は絶対に入力しないでください。</span>
+    </p>
+    <select id="directPinCategory" style="margin-bottom:8px;">
+        <option value="生活・意思決定">生活・意思決定</option>
+        <option value="投資・資産形成">投資・資産形成</option>
+        <option value="学習・スキル">学習・スキル</option>
+    </select>
+    <input type="text" id="directPinTitle" style="margin-bottom:8px;" placeholder="見出し（例：家族と生活の基本情報 / 投資マイルール）">
+    <textarea id="directPinContent" style="min-height:75px;" placeholder="覚えておいてほしい内容（例：兵庫県尼崎市在住。妻と長男がいる。投資では1回の損失許容を資金の2%以内に抑え、ナンピンは絶対にしない。）"></textarea>
+    <br>
+    <button class="primary-btn" onclick="saveDirectPinMemory()">📌 ピン留め記憶として保存</button>
+    <button onclick="toggleDirectPinModal()">閉じる</button>
 </div>
 
 <div id="historyList" class="history-container">
@@ -736,6 +829,7 @@ const STORAGE_KEY_JSON = "argosHistoryJSON";
 const STORAGE_KEY_PROMPTS = "argosExternalPrompts";
 const STORAGE_KEY_CLOUD = "argosCloudSettings";
 const STORAGE_KEY_GEMINI = "argosGeminiSettings";
+const STORAGE_KEY_MEMORY_PREF = "argosMemoryPref";
 
 let currentSession = null;
 let historyData = [];
@@ -766,6 +860,20 @@ let promptSource = {
 window.onload = async function(){
     document.getElementById("constitutionDisplay").textContent = ARGOS_CONSTITUTION;
     updateCategoryHint();
+
+    // 記憶参照件数設定の復元
+    const savedMemPref = localStorage.getItem(STORAGE_KEY_MEMORY_PREF);
+    if(savedMemPref){
+        try {
+            const pref = JSON.parse(savedMemPref);
+            if(typeof pref.useMemory === "boolean"){
+                document.getElementById("usePastMemoryCheckbox").checked = pref.useMemory;
+            }
+            if(pref.recentCount !== undefined){
+                document.getElementById("memoryCountSelect").value = String(pref.recentCount);
+            }
+        } catch(e) {}
+    }
 
     // 履歴の復元
     const savedJSON = localStorage.getItem(STORAGE_KEY_JSON);
@@ -843,6 +951,13 @@ window.onload = async function(){
         navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
 };
+
+function saveMemoryPreference(){
+    localStorage.setItem(STORAGE_KEY_MEMORY_PREF, JSON.stringify({
+        useMemory: document.getElementById("usePastMemoryCheckbox").checked,
+        recentCount: document.getElementById("memoryCountSelect").value
+    }));
+}
 
 function updateCategoryHint(){
     const cat = document.getElementById("categorySelect").value;
@@ -1032,7 +1147,6 @@ async function callGeminiAPI(systemInstruction, userPrompt){
         return { response, data };
     };
 
-    // 思考トークンが回答枠を圧迫しないよう上限を制限して送信（非対応モデルなら自動で通常送信へ切替）
     let { response, data } = await sendRequest(true);
     if(!response.ok && data.error?.message && data.error.message.toLowerCase().includes("thinking")){
         ({ response, data } = await sendRequest(false));
@@ -1059,17 +1173,44 @@ async function callGeminiAPI(systemInstruction, userPrompt){
 
 function buildPastMemoryContext(category){
     const useMemory = document.getElementById("usePastMemoryCheckbox").checked;
+    saveMemoryPreference();
     if(!useMemory || historyData.length === 0) return "";
 
-    const recent = historyData.slice(0, 5).map((item, idx) => {
-        return `[過去記録${idx + 1}] 日時:${item.timestamp} / カテゴリ:${item.category} / 質問:${item.question} / 司令官の記録:${item.decision}`;
-    }).join("\n---\n");
+    const pinnedItems = historyData.filter(item => item.pinned === true);
+    const unpinnedItems = historyData.filter(item => !item.pinned);
+
+    const recentLimit = parseInt(document.getElementById("memoryCountSelect").value, 10);
+    const recentItems = (recentLimit > 0) ? unpinnedItems.slice(0, recentLimit) : [];
+
+    if(pinnedItems.length === 0 && recentItems.length === 0) return "";
+
+    let blocks = [];
+
+    if(pinnedItems.length > 0){
+        const pinnedText = pinnedItems.map((item, idx) => {
+            const evalTag = (item.resultStatus && item.resultStatus !== "未検証") ? ` / 結果評価:${item.resultStatus}` : "";
+            const noteTag = item.reviewNote ? ` / 教訓:${item.reviewNote}` : "";
+            return `[重要記憶${idx + 1}] (${item.timestamp} / ${item.category}${evalTag})\n内容:${item.question}\n司令官の記録:${item.decision}${noteTag}`;
+        }).join("\n---\n");
+
+        blocks.push(`【📌 司令官が固定した永久重要記憶（全${pinnedItems.length}件・常に最優先で覚えておく前提）】\n${pinnedText}`);
+    }
+
+    if(recentItems.length > 0){
+        const recentText = recentItems.map((item, idx) => {
+            const evalTag = (item.resultStatus && item.resultStatus !== "未検証") ? ` / 結果評価:${item.resultStatus}` : "";
+            const noteTag = item.reviewNote ? ` / 教訓メモ:${item.reviewNote}` : "";
+            return `[直近記録${idx + 1}] (${item.timestamp} / ${item.category}${evalTag})\n内容:${item.question}\n司令官の記録:${item.decision}${noteTag}`;
+        }).join("\n---\n");
+
+        blocks.push(`【🕒 直近の活動・学習ログ（最新${recentItems.length}件）】\n${recentText}`);
+    }
 
     const toneNote = (category === "生活・意思決定")
-        ? "※過去の記録は自然な記憶として必要な場合のみさりげなく触れ、無理に分析や説教に結びつけないでください。"
-        : "※今回のテーマと関連する過去の傾向や反省点があれば、自然に言及してサポートしてください。";
+        ? "※上記の記憶は自然な前提知識として必要な場合のみさりげなく活かし、日常の会話に無理やり分析や説教を持ち込まないでください。"
+        : "※上記の重要記憶や過去の「反省あり」「教訓メモ」と関連する点があれば、同じ失敗を防ぎ判断力を高めるために積極的に言及してください。";
 
-    return `\n\n【参考：司令官の過去の記憶ログ】\n${recent}\n${toneNote}`;
+    return `\n\n${blocks.join("\n\n")}\n\n${toneNote}`;
 }
 
 function getRoleSystemPrompt(role, category){
@@ -1375,7 +1516,6 @@ async function regenerateFollowUpBubble(index){
     const targetMsg = currentSession.followUps[index];
     if(targetMsg.role === "commander") return;
 
-    // このAI発言の直前にある司令官の質問を探す
     let triggerCommanderIdx = -1;
     for(let i = index - 1; i >= 0; i--){
         if(currentSession.followUps[i].role === "commander"){
@@ -1388,7 +1528,6 @@ async function regenerateFollowUpBubble(index){
         ? currentSession.followUps[triggerCommanderIdx].text
         : currentSession.question;
 
-    // 該当ターンの直前までの履歴だけを文脈として渡す
     const priorHistory = triggerCommanderIdx > 0
         ? currentSession.followUps.slice(0, triggerCommanderIdx)
         : [];
@@ -1424,7 +1563,6 @@ async function retryLastFollowUpTurn(){
         return;
     }
 
-    // 最後の司令官の発言位置を探す
     let lastCmdIdx = -1;
     for(let i = currentSession.followUps.length - 1; i >= 0; i--){
         if(currentSession.followUps[i].role === "commander"){
@@ -1436,7 +1574,6 @@ async function retryLastFollowUpTurn(){
     if(lastCmdIdx < 0) return;
 
     const lastQuestion = currentSession.followUps[lastCmdIdx].text;
-    // 最後の司令官発言とそれ以降のAI返答を一旦削除して再送信する
     currentSession.followUps = currentSession.followUps.slice(0, lastCmdIdx);
     renderFollowUpTimeline();
 
@@ -1501,7 +1638,6 @@ async function sendFollowUp(){
     });
     renderFollowUpTimeline();
 
-    // 司令官の質問の直前までの会話履歴を基準にする
     const priorHistory = currentSession.followUps.slice(0, -1);
 
     for(const role of targetRoles){
@@ -1788,8 +1924,60 @@ function detectTarget(q, category){
 }
 
 // ==========================================
-// データベース保存・表示・エクスポート
+// データベース保存・ピン留め・表示・エクスポート
 // ==========================================
+
+function toggleDirectPinModal(){
+    const box = document.getElementById("directPinModal");
+    box.style.display = (box.style.display === "block") ? "none" : "block";
+}
+
+async function saveDirectPinMemory(){
+    const cat = document.getElementById("directPinCategory").value;
+    const title = document.getElementById("directPinTitle").value.trim() || "司令官の重要記憶メモ";
+    const content = document.getElementById("directPinContent").value.trim();
+
+    if(!content){
+        alert("覚えておいてほしい内容を入力してください。");
+        return;
+    }
+
+    const newRecord = {
+        id: "ARGOS-" + Date.now(),
+        timestamp: new Date().toLocaleString("ja-JP"),
+        category: cat,
+        target: "📌 重要記憶メモ",
+        liveRateInfo: "",
+        question: title,
+        orion: "（司令官が直接登録した重要記憶メモのため個別発言なし）",
+        aegis: "（司令官が直接登録した重要記憶メモのため個別発言なし）",
+        sentinel: "（司令官が直接登録した重要記憶メモのため個別発言なし）",
+        atlas: "（司令官が直接登録した重要記憶メモのため個別発言なし）",
+        followUps: [],
+        decision: content,
+        resultStatus: "良い判断",
+        reviewNote: "永久固定記憶",
+        pinned: true
+    };
+
+    historyData.unshift(newRecord);
+    await saveAllData();
+    renderHistory();
+
+    document.getElementById("directPinTitle").value = "";
+    document.getElementById("directPinContent").value = "";
+    document.getElementById("directPinModal").style.display = "none";
+    alert("📌 重要記憶メモとして永久固定しました！（全端末に自動同期されます）");
+}
+
+async function togglePinRecord(id){
+    const targetItem = historyData.find(item => item.id === id);
+    if(!targetItem) return;
+
+    targetItem.pinned = !Boolean(targetItem.pinned);
+    await saveAllData();
+    renderHistory();
+}
 
 async function saveCouncil(){
     if(!currentSession){
@@ -1798,6 +1986,7 @@ async function saveCouncil(){
     }
 
     const decision = document.getElementById("commanderDecision").value.trim();
+    const shouldPin = document.getElementById("pinOnSaveCheckbox").checked;
 
     const cleanedFollowUps = Array.isArray(currentSession.followUps)
         ? currentSession.followUps.map(({ sender, role, time, text }) => ({ sender, role, time, text }))
@@ -1817,7 +2006,8 @@ async function saveCouncil(){
         followUps: cleanedFollowUps,
         decision: decision || "（未記入）",
         resultStatus: "未検証",
-        reviewNote: ""
+        reviewNote: "",
+        pinned: shouldPin
     };
 
     historyData.unshift(newRecord);
@@ -1825,7 +2015,8 @@ async function saveCouncil(){
     renderHistory();
 
     document.getElementById("commanderDecision").value = "";
-    alert("記録しました！" + (db ? "（クラウドへも自動同期完了）" : ""));
+    document.getElementById("pinOnSaveCheckbox").checked = false;
+    alert((shouldPin ? "📌 重要記憶に固定して" : "") + "記録しました！" + (db ? "（クラウドへも自動同期完了）" : ""));
 }
 
 async function saveAllData(){
@@ -1836,11 +2027,18 @@ async function saveAllData(){
 function renderHistory(){
     const container = document.getElementById("historyList");
     const filter = document.getElementById("filterCategory").value;
-    document.getElementById("recordCount").textContent = historyData.length;
+    const pinnedTotal = historyData.filter(item => item.pinned === true).length;
 
-    const filtered = filter === "ALL"
-        ? historyData
-        : historyData.filter(item => item.category === filter);
+    document.getElementById("recordCount").textContent = historyData.length;
+    document.getElementById("pinnedRecordCount").textContent = pinnedTotal;
+    document.getElementById("pinnedCountBadge").textContent = `（現在 📌 固定記憶：${pinnedTotal}件）`;
+
+    let filtered = historyData;
+    if(filter === "PINNED"){
+        filtered = historyData.filter(item => item.pinned === true);
+    } else if(filter !== "ALL"){
+        filtered = historyData.filter(item => item.category === filter);
+    }
 
     if(filtered.length === 0){
         container.innerHTML = `<p style="color:#8b949e;">該当する履歴はありません</p>`;
@@ -1848,6 +2046,7 @@ function renderHistory(){
     }
 
     container.innerHTML = filtered.map(item => {
+        const isPinned = Boolean(item.pinned);
         let badgeClass = "tag-result-pending";
         if(item.resultStatus === "良い判断") badgeClass = "tag-result-good";
         if(item.resultStatus === "反省あり") badgeClass = "tag-result-bad";
@@ -1857,8 +2056,9 @@ function renderHistory(){
             : "";
 
         return `
-        <div class="history-card">
+        <div class="history-card ${isPinned ? "pinned-card" : ""}">
             <div class="history-meta">
+                ${isPinned ? `<span class="tag tag-pinned">📌 重要記憶（固定）</span>` : ""}
                 <span>📅 ${escapeHtml(item.timestamp)}</span>
                 <span class="tag">${escapeHtml(item.category)}</span>
                 <span class="tag" style="background:#30363d;">${escapeHtml(item.target)}</span>
@@ -1895,6 +2095,9 @@ ${escapeHtml(item.atlas)}${escapeHtml(followUpsHtml)}</div>
                 </select>
                 <input type="text" id="note-${item.id}" value="${escapeHtml(item.reviewNote || "")}" placeholder="結果どうなったか・次回の教訓を記録">
                 <button style="padding:6px 12px; font-size:12px;" onclick="updateReview('${item.id}')">振り返りを保存</button>
+                <button class="pin-btn ${isPinned ? "pinned-active" : ""}" onclick="togglePinRecord('${item.id}')">
+                    ${isPinned ? "📌 ピン留め解除" : "📌 重要記憶に固定"}
+                </button>
                 <button class="danger-btn" style="padding:6px 12px; font-size:12px;" onclick="deleteRecord('${item.id}')">この1件を削除</button>
             </div>
         </div>`;
@@ -1973,7 +2176,7 @@ function downloadReportTXT(){
     }
 
     const now = new Date().toLocaleString("ja-JP");
-    let text = `PROJECT ARGOS REPORT (v0.905)\n出力日時: ${now}\n総記録数: ${historyData.length}件\n========================================\n\n`;
+    let text = `PROJECT ARGOS REPORT (v0.906)\n出力日時: ${now}\n総記録数: ${historyData.length}件\n========================================\n\n`;
 
     historyData.forEach(item => {
         const followUpReport = (Array.isArray(item.followUps) && item.followUps.length > 0)
@@ -1982,7 +2185,7 @@ function downloadReportTXT(){
 
         text +=
 `========================================
-[日時] ${item.timestamp}
+[日時] ${item.timestamp} ${item.pinned ? "[📌重要記憶固定]" : ""}
 [カテゴリ] ${item.category} / [対象] ${item.target}
 [結果評価] ${item.resultStatus}
 ${item.liveRateInfo ? "[参考レート] " + item.liveRateInfo + "\n" : ""}----------------------------------------
