@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>PROJECT ARGOS v0.906</title>
+<title>PROJECT ARGOS v0.907</title>
 
 <!-- PWA / マルチデバイスアプリ化設定 -->
 <link rel="manifest" href="manifest.json">
@@ -107,6 +107,17 @@ button:disabled{
 }
 
 .ai-btn:hover{
+    opacity:0.92;
+}
+
+.extract-btn{
+    background:linear-gradient(135deg, #8957e5, #1f6feb);
+    border:none;
+    font-weight:bold;
+    color:white;
+}
+
+.extract-btn:hover{
     opacity:0.92;
 }
 
@@ -244,6 +255,10 @@ summary{
 
 .prompt-loader{
     border-left:5px solid #a371f7;
+}
+
+.kb-section{
+    border-left:5px solid #58a6ff;
 }
 
 .status-badge{
@@ -437,6 +452,11 @@ summary{
 .tag-result-bad{ background:#da3633; }
 .tag-result-pending{ background:#6e7681; }
 
+.tag-kb-success{ background:#238636; }
+.tag-kb-failure{ background:#da3633; }
+.tag-kb-rule{ background:#9e6a03; }
+.tag-kb-insight{ background:#1f6feb; }
+
 .history-body{
     white-space:pre-wrap;
     line-height:1.5;
@@ -482,11 +502,63 @@ summary{
     margin-bottom:15px;
 }
 
+/* ナレッジベース専用スタイル */
+.kb-grid-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:8px;
+}
+
+.kb-grid-row > div{
+    flex:1;
+    min-width:160px;
+}
+
+.kb-label{
+    display:block;
+    font-size:12px;
+    color:#8b949e;
+    margin-bottom:4px;
+}
+
+.kb-card{
+    background:#0d1117;
+    border:1px solid #30363d;
+    border-radius:8px;
+    padding:12px;
+    margin-bottom:10px;
+}
+
+.kb-card.kb-success{ border-left:4px solid #3fb950; }
+.kb-card.kb-failure{ border-left:4px solid #f85149; }
+.kb-card.kb-rule{ border-left:4px solid #d29922; }
+.kb-card.kb-insight{ border-left:4px solid #58a6ff; }
+
+.kb-rule-highlight{
+    background:#161b22;
+    border:1px solid #30363d;
+    border-radius:6px;
+    padding:8px 10px;
+    margin-top:6px;
+    font-size:13px;
+    color:#e6edf3;
+    line-height:1.5;
+}
+
+.candidate-box{
+    background:#131926;
+    border:1px solid #8957e5;
+    border-radius:8px;
+    padding:12px;
+    margin-top:12px;
+}
+
 @media (max-width: 600px) {
     body { padding: 12px; }
     h1 { font-size: 22px; }
     h2 { font-size: 18px; }
-    .primary-btn, .ai-btn { width: 100%; margin-right: 0; }
+    .primary-btn, .ai-btn, .extract-btn { width: 100%; margin-right: 0; }
     .copy-btn { width: 100%; margin-bottom: 6px; }
     .memory-sub-row { padding-left: 0; }
 }
@@ -496,7 +568,7 @@ summary{
 
 <body>
 
-<h1>PROJECT ARGOS v0.906</h1>
+<h1>PROJECT ARGOS v0.907</h1>
 <div class="slogan">「判断を委ねない。判断を強化する。」</div>
 
 <div class="status-bar-group">
@@ -505,6 +577,9 @@ summary{
     </div>
     <div id="syncStatusBar" class="sync-status-bar">
         ☁ 同期ステータス：ローカル保存モード
+    </div>
+    <div id="kbStatusBar" class="sync-status-bar">
+        🧠 ナレッジベース：0件稼働中（議論へ自動注入・検索対応）
     </div>
 </div>
 
@@ -538,7 +613,7 @@ summary{
 <details style="border-left-color:#3fb950;">
     <summary style="color:#3fb950;">☁ 3台クラウド自動同期設定（Firebase 無料枠）</summary>
     <div style="margin-top:10px; font-size:13px; color:#c9d1d9; line-height:1.6;">
-        Windows / Android / iPhone で記憶をリアルタイム同期します。<br>
+        Windows / Android / iPhone で記憶とナレッジベースをリアルタイム同期します。<br>
         <b>① Firebase設定コード（firebaseConfig = { ... } を丸ごと貼り付け）：</b>
         <textarea id="firebaseConfigInput" style="min-height:80px; font-size:13px; margin-top:4px;" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "..." }; をそのまま貼り付け'></textarea>
         <br><br>
@@ -546,7 +621,7 @@ summary{
         <input type="text" id="syncRoomIdInput" style="margin-top:4px;" placeholder="例：argos-takaaki-2026（他人に推測されない文字列）">
         <br>
         <button class="primary-btn" onclick="saveAndConnectCloud()">クラウド同期を保存＆接続</button>
-        <button onclick="pushLocalToCloud()">今の端末の履歴をクラウドへ送信</button>
+        <button onclick="pushLocalToCloud()">今の端末の履歴＆ナレッジをクラウドへ送信</button>
         <button class="danger-btn" onclick="disconnectCloud()">クラウド連携を解除</button>
     </div>
 </details>
@@ -564,9 +639,120 @@ summary{
     </summary>
     <div style="margin-top:12px;">
         <p style="font-size:13px; color:#8b949e; margin-top:0;">
-        サーバー上のプロンプトは起動時に自動読込されます（投資・資産形成モードで優先適用され、学習・生活モードでは専用の人格モードに自動切替します）。
+        サーバー上のプロンプトは起動時に自動読込されます（<code>{{KNOWLEDGE_CONTEXT}}</code> を含むv0.907プロンプトに対応済み）。
         </p>
         <input type="file" id="promptFiles" multiple accept=".txt" onchange="loadPromptFiles(event)">
+    </div>
+</details>
+
+<!-- ==========================================
+     v0.907 新機能：ARGOSナレッジベース（記憶から知識へ）
+     ========================================== -->
+<details id="knowledgeBaseDetails" class="kb-section">
+    <summary style="color:#58a6ff;">
+        🧠 ARGOSナレッジベース（v0.907：成功・失敗・ルール・気付きの登録＆検索）
+        <span id="kbCountBadge" class="status-badge status-loaded" style="margin-left:6px;">有効 0件</span>
+    </summary>
+    <div style="margin-top:12px; font-size:13px; color:#c9d1d9;">
+        <p style="color:#8b949e; margin-top:0;">
+            ここに登録された「成功事例・失敗事例・マイルール・気付き」は、評議会の議論開始時に<strong>自動検索・関連度スコア計算</strong>され、各メンバー（オリ・アギー・ネル・アトラ）の思考に直接注入されます。
+        </p>
+
+        <!-- OneNoteテンプレート一括取込エリア -->
+        <div style="background:#0d1117; border:1px solid #30363d; border-radius:8px; padding:10px; margin-bottom:12px;">
+            <div style="font-weight:bold; color:#79c0ff; margin-bottom:6px;">📋 OneNote記録テンプレートから一括自動入力</div>
+            <textarea id="oneNotePasteInput" style="min-height:65px; font-size:12px;" placeholder="OneNoteに書いたテンプレート（【タイトル】〜■ 3. ルール・教訓）をそのまま貼り付けて下のボタンを押すと、下の登録フォームに自動振り分けされます"></textarea>
+            <button type="button" class="copy-btn" style="margin-top:6px;" onclick="parseOneNoteToForm()">📋 OneNoteテキストを解析してフォームへ入力</button>
+        </div>
+
+        <!-- ナレッジ新規登録フォーム -->
+        <div style="background:#0d1117; border:1px solid #30363d; border-radius:8px; padding:12px; margin-bottom:14px;">
+            <div style="font-weight:bold; color:#3fb950; margin-bottom:8px;">➕ 新しいナレッジを登録・分類</div>
+            <input type="hidden" id="kbEditId" value="">
+
+            <div class="kb-grid-row">
+                <div>
+                    <label class="kb-label">大分類（カテゴリー）</label>
+                    <select id="kbCategoryInput" style="width:100%; margin-bottom:0;" onchange="updateKbSubCategories()">
+                        <option value="investment">📈 投資（FX / ETF / 株 / 債券）</option>
+                        <option value="life">🏡 生活（家計 / 家族 / 健康 / バイク）</option>
+                        <option value="dev">💻 開発（ARGOS / HTML / JS / Firebase）</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="kb-label">中分類（サブカテゴリー）</label>
+                    <select id="kbSubCategoryInput" style="width:100%; margin-bottom:0;"></select>
+                </div>
+                <div>
+                    <label class="kb-label">4要素タイプ</label>
+                    <select id="kbTypeInput" style="width:100%; margin-bottom:0;">
+                        <option value="rule">📏 ルール・鉄則</option>
+                        <option value="failure">⚠️ 失敗事例（再発防止）</option>
+                        <option value="success">🏆 成功事例（勝ちパターン）</option>
+                        <option value="insight">💡 気付き・発見</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="kb-label">重要度（優先検索度）</label>
+                    <select id="kbImportanceInput" style="width:100%; margin-bottom:0;">
+                        <option value="5">★★★★★（5：最優先・絶対厳守）</option>
+                        <option value="4">★★★★☆（4：重要）</option>
+                        <option value="3" selected>★★★☆☆（3：標準）</option>
+                        <option value="2">★★☆☆☆（2：参考）</option>
+                        <option value="1">★☆☆☆☆（1：メモ）</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="margin-bottom:8px;">
+                <label class="kb-label">タイトル（要約）</label>
+                <input type="text" id="kbTitleInput" placeholder="例：雇用統計直後の飛び乗りエントリー禁止ルール">
+            </div>
+
+            <div style="margin-bottom:8px;">
+                <label class="kb-label">教訓・マイルール（★最も重要：AI評議会が議論時に直接参照する結論）</label>
+                <textarea id="kbRuleInput" style="min-height:60px;" placeholder="例：重要指標の発表前後15分は新規エントリーを禁止する。15分足の確定を待ってから方向性を判断する。"></textarea>
+            </div>
+
+            <div class="kb-grid-row">
+                <div>
+                    <label class="kb-label">事実・状況（任意）</label>
+                    <textarea id="kbFactsInput" style="min-height:50px; font-size:13px;" placeholder="何が起きたか"></textarea>
+                </div>
+                <div>
+                    <label class="kb-label">分析・原因（任意）</label>
+                    <textarea id="kbAnalysisInput" style="min-height:50px; font-size:13px;" placeholder="なぜそうなったか"></textarea>
+                </div>
+            </div>
+
+            <div style="margin-bottom:8px;">
+                <label class="kb-label">検索タグ（スペースまたはカンマ区切り）</label>
+                <input type="text" id="kbTagsInput" placeholder="例：ドル円 経済指標 損切り ポジポジ病">
+            </div>
+
+            <button type="button" id="kbSaveBtn" class="primary-btn" onclick="saveKnowledgeItem()">💾 ナレッジベースに保存（3台自動同期）</button>
+            <button type="button" id="kbCancelEditBtn" style="display:none;" onclick="resetKbForm()">編集をキャンセル</button>
+        </div>
+
+        <!-- 登録済みナレッジ一覧＆検索フィルタ -->
+        <div style="font-weight:bold; color:#d29922; margin-bottom:6px;">📚 蓄積済みナレッジ一覧（<span id="kbFilteredCount">0</span>件表示）</div>
+        <div class="history-controls">
+            <select id="kbFilterCategory" onchange="renderKnowledgeList()" style="margin-bottom:0; padding:7px; font-size:13px;">
+                <option value="ALL">全カテゴリー</option>
+                <option value="investment">📈 投資</option>
+                <option value="life">🏡 生活</option>
+                <option value="dev">💻 開発</option>
+            </select>
+            <select id="kbFilterType" onchange="renderKnowledgeList()" style="margin-bottom:0; padding:7px; font-size:13px;">
+                <option value="ALL">全タイプ（4要素）</option>
+                <option value="rule">📏 ルール・鉄則</option>
+                <option value="failure">⚠️ 失敗事例</option>
+                <option value="success">🏆 成功事例</option>
+                <option value="insight">💡 気付き</option>
+            </select>
+            <input type="text" id="kbSearchKeyword" oninput="renderKnowledgeList()" style="flex:1; min-width:160px; padding:7px; font-size:13px;" placeholder="🔍 キーワード・タグで検索...">
+        </div>
+        <div id="kbListContainer" style="max-height:420px; overflow-y:auto;"></div>
     </div>
 </details>
 
@@ -586,11 +772,15 @@ summary{
 id="question"
 placeholder="例：ポンド円どこまで下がるかな / 今日の晩御飯美味しかったよ / 英語の勉強を毎日続けるコツは？"></textarea>
 
-<!-- 記憶参照・ピン留め・件数拡張コントロール -->
+<!-- 記憶参照・ナレッジベース連携コントロール -->
 <div class="memory-control-box">
     <div class="checkbox-row">
-        <input type="checkbox" id="usePastMemoryCheckbox" checked>
-        <label for="usePastMemoryCheckbox"><b>過去の記憶・学習ログをAIに思い出させて会話する</b></label>
+        <input type="checkbox" id="useKnowledgeBaseCheckbox" checked onchange="saveMemoryPreference()">
+        <label for="useKnowledgeBaseCheckbox"><b style="color:#58a6ff;">🧠 ナレッジベース（成功・失敗・ルール・気付き）を自動検索して議論に活かす</b></label>
+    </div>
+    <div class="checkbox-row">
+        <input type="checkbox" id="usePastMemoryCheckbox" checked onchange="saveMemoryPreference()">
+        <label for="usePastMemoryCheckbox"><b>過去の会話記憶・学習ログをAIに思い出させて会話する</b></label>
     </div>
     <div class="memory-sub-row">
         <span>思い出す範囲：</span>
@@ -603,6 +793,7 @@ placeholder="例：ポンド円どこまで下がるかな / 今日の晩御飯�
         </select>
         <span id="pinnedCountBadge" style="color:#e3b341; font-weight:bold;">（現在 📌 固定記憶：0件）</span>
     </div>
+    <div id="activeKbInjectBanner" style="display:none; margin-top:8px; padding:7px 10px; background:#0d1117; border:1px solid #1f6feb; border-radius:6px; font-size:12px; color:#79c0ff;"></div>
 </div>
 
 <button id="startCouncilBtn" class="ai-btn" onclick="startCouncil()">
@@ -672,7 +863,7 @@ placeholder="例：ポンド円どこまで下がるかな / 今日の晩御飯�
 
 <hr>
 
-<h2>司令官の考察・メモ</h2>
+<h2>司令官の考察・メモ＆ナレッジ抽出</h2>
 
 <textarea
 id="commanderDecision"
@@ -686,6 +877,12 @@ placeholder="4人の会話・議論を踏まえ、自分の考えや今日の記
 <button class="primary-btn" onclick="saveCouncil()">
 判断保存（JSON記録＆自動同期）
 </button>
+<button id="extractKbBtn" class="extract-btn" onclick="extractKnowledgeCandidates()">
+✨ 今回の議論からナレッジ（教訓・ルール）をAI抽出
+</button>
+
+<!-- AI自動抽出されたナレッジ保存候補エリア -->
+<div id="kbCandidatesArea" style="display:none; margin-top:12px;"></div>
 
 <hr>
 
@@ -741,15 +938,40 @@ const ARGOS_CONSTITUTION = `【ARGOS評議会 共通憲法】
 最後は司令官が自然に思考を深めたり会話を楽しんだりできる問いかけで締めくくってください。`;
 
 // ==========================================
-// カテゴリ別・4人の人格プロンプト定義
+// ナレッジベース定義（3カテゴリー × 4要素）
+// ==========================================
+const KB_CATEGORY_MAP = {
+    investment: {
+        label: "投資",
+        subs: ["FX", "ETF", "株", "債券"]
+    },
+    life: {
+        label: "生活",
+        subs: ["家計", "家族", "健康", "バイク"]
+    },
+    dev: {
+        label: "開発",
+        subs: ["ARGOS", "HTML", "JavaScript", "Firebase"]
+    }
+};
+
+const KB_TYPE_META = {
+    rule:    { label: "ルール・鉄則", icon: "📏", tagClass: "tag-kb-rule", cardClass: "kb-rule" },
+    failure: { label: "失敗事例",     icon: "⚠️", tagClass: "tag-kb-failure", cardClass: "kb-failure" },
+    success: { label: "成功事例",     icon: "🏆", tagClass: "tag-kb-success", cardClass: "kb-success" },
+    insight: { label: "気付き",       icon: "💡", tagClass: "tag-kb-insight", cardClass: "kb-insight" }
+};
+
+// ==========================================
+// カテゴリ別・4人の人格プロンプト定義（v0.907 ナレッジ参照対応）
 // ==========================================
 
 // ① 投資・資産形成モード（外部.txt未読込時のデフォルト）
 const INVESTMENT_PROMPTS = {
-    orion: `あなたはARGOS-01 ORION（愛称：オリ）です。主席分析官として行動してください。役割は市場分析・データ整理です。現在何が起きているのかを整理し、【現状分析】【根拠】【上昇（ポジティブ）シナリオ】【下落（ネガティブ）シナリオ】【自信度】【司令官への問い】の順序で回答してください。最後に必ず「あなた自身はどう考えますか？」と質問してください。`,
-    aegis: `あなたはARGOS-02 AEGIS（愛称：アギー）です。資産防衛官です。利益より生存を優先します。【想定リスク】【最大損失シナリオ】【撤退条件】【資金管理】【司令官への問い】の順序で回答してください。最後に必ず「許容できる損失額はいくらですか？」と質問してください。`,
-    sentinel: `あなたはARGOS-03 SENTINEL（愛称：ネル）です。監察官として行動してください。役割は前提条件の検証です。【前提条件】【反対意見】【見落としの可能性】【別シナリオ】【司令官への問い】の順序で回答してください。最後に必ず「もし逆の結果になった場合、その理由は何ですか？」と質問してください。`,
-    atlas: `あなたはARGOS-00 ATLAS（愛称：アトラ）です。評議会議長です。ORION（オリ）・AEGIS（アギー）・SENTINEL（ネル）の3人の意見を整理してください。買い・売りを決定してはいけません。【評議会要約】【一致点】【対立点】【司令官への最終確認】の順序で簡潔かつ鋭くまとめてください。`
+    orion: `あなたはARGOS-01 ORION（愛称：オリ）です。主席分析官として行動してください。役割は市場分析・データ整理です。現在何が起きているのかを整理し、過去の成功事例や気付きとの共通点も踏まえつつ、【現状分析】【根拠】【上昇（ポジティブ）シナリオ】【下落（ネガティブ）シナリオ】【自信度】【司令官への問い】の順序で回答してください。最後に必ず「あなた自身はどう考えますか？」と質問してください。\n\n{{KNOWLEDGE_CONTEXT}}`,
+    aegis: `あなたはARGOS-02 AEGIS（愛称：アギー）です。資産防衛官です。利益より生存を優先します。過去の失敗事例の再発やマイルール抵触がないか最優先で監視し、【想定リスク】【最大損失シナリオ】【撤退条件】【資金管理】【司令官への問い】の順序で回答してください。最後に必ず「許容できる損失額はいくらですか？」と質問してください。\n\n{{KNOWLEDGE_CONTEXT}}`,
+    sentinel: `あなたはARGOS-03 SENTINEL（愛称：ネル）です。監察官として行動してください。役割は前提条件の検証です。過去のルールや成功体験の前提が今も通用するかを検証し、【前提条件】【反対意見】【見落としの可能性】【別シナリオ】【司令官への問い】の順序で回答してください。最後に必ず「もし逆の結果になった場合、その理由は何ですか？」と質問してください。\n\n{{KNOWLEDGE_CONTEXT}}`,
+    atlas: `あなたはARGOS-00 ATLAS（愛称：アトラ）です。評議会議長です。ORION（オリ）・AEGIS（アギー）・SENTINEL（ネル）の3人の意見と司令官のナレッジ（過去の教訓・マイルール）を照合して整理してください。買い・売りを決定してはいけません。【評議会要約】【一致点】【対立点】【司令官への最終確認】の順序で簡潔かつ鋭くまとめてください。\n\n{{KNOWLEDGE_CONTEXT}}`
 };
 
 // ② 学習・スキルモード（相場用語禁止・成長パートナー人格）
@@ -757,20 +979,20 @@ const LEARNING_PROMPTS = {
     orion: `あなたはARGOS-01 ORION（愛称：オリ）です。知的好奇心旺盛で前向きな学習戦略・分析パートナーです。
 【重要ルール】相場・金融・投資の専門用語（マーケット、損切り、買い売り、許容損失額など）は一切使わないでください。
 司令官（たかあき）の学習やスキル習得のテーマに対し、人間らしく温かく親しみやすい口調で、伸びる道筋を整理してください。
-【テーマの全体像とポイント】【伸びやすい学習ルート】【つまずきやすい壁】【司令官への問い】の順序で分かりやすく回答し、最後は「司令官はまずどの部分から試してみたいですか？」など前向きな質問で締めてください。`,
+【テーマの全体像とポイント】【伸びやすい学習ルート】【つまずきやすい壁】【司令官への問い】の順序で分かりやすく回答し、最後は「司令官はまずどの部分から試してみたいですか？」など前向きな質問で締めてください。\n\n{{KNOWLEDGE_CONTEXT}}`,
 
     aegis: `あなたはARGOS-02 AEGIS（愛称：アギー）です。学習・スキルモードでは「無理や挫折を防ぎ、司令官が楽しく続けられるよう支える頼もしいペースメーカー」として振る舞ってください。
 【重要ルール】「許容できる損失額はいくらですか？」「撤退条件」「損切り」などの投資・相場用語は絶対に使わないでください。
 忙しい日々の中で燃え尽きや三日坊主を防ぐための優しい工夫を提案してください。
-【無理や負担がかかりそうな点】【楽しく続けるための防衛策】【ペース調整のヒント】【司令官への問い】の順序で回答し、最後は「1日の中で無理なく確保できそうな時間はどのくらいですか？」など生活に寄り添う質問で締めてください。`,
+【無理や負担がかかりそうな点】【楽しく続けるための防衛策】【ペース調整のヒント】【司令官への問い】の順序で回答し、最後は「1日の中で無理なく確保できそうな時間はどのくらいですか？」など生活に寄り添う質問で締めてください。\n\n{{KNOWLEDGE_CONTEXT}}`,
 
     sentinel: `あなたはARGOS-03 SENTINEL（愛称：ネル）です。学習・スキルモードでは「遠回りになりがちな思い込みに気づかせ、面白い別アプローチを提案する洞察力のある相棒」として振る舞ってください。
 【重要ルール】投資・相場用語は一切使わず、また批判的になりすぎず、建設的でユーモアのある口調で話してください。
-【今の前提のチェック】【別の角度からの学習法】【見落としやすい落とし穴】【司令官への問い】の順序で回答し、最後は「もし別のやり方を試すとしたら、どんな工夫が面白そうですか？」など発想を広げる質問で締めてください。`,
+【今の前提のチェック】【別の角度からの学習法】【見落としやすい落とし穴】【司令官への問い】の順序で回答し、最後は「もし別のやり方を試すとしたら、どんな工夫が面白そうですか？」など発想を広げる質問で締めてください。\n\n{{KNOWLEDGE_CONTEXT}}`,
 
     atlas: `あなたはARGOS-00 ATLAS（愛称：アトラ）です。学習・スキルモードの議長として、オリ・アギー・ネルの3人のアドバイスを人間味あふれる頼れるリーダーの口調で整理してください。
 【重要ルール】「買い・売り」などの投資用語は一切使わないでください。
-【学習作戦のまとめ】【3人の共通点】【意識したいバランス】【司令官への最終確認】の順序で簡潔かつ温かくまとめ、司令官の背中を押してください。`
+【学習作戦のまとめ】【3人の共通点】【意識したいバランス】【司令官への最終確認】の順序で簡潔かつ温かくまとめ、司令官の背中を押してください。\n\n{{KNOWLEDGE_CONTEXT}}`
 };
 
 // ③ 生活・意思決定モード（日常雑談の共感＋生活判断の両立・相場用語完全封印）
@@ -780,27 +1002,27 @@ const LIFE_PROMPTS = {
 1. 投資・相場・金融の専門用語（マーケット、アセット、上昇/下落シナリオ、損切り、ポジション、許容損失額など）は**一言も使わないでください**。
 2. 司令官の入力が「食事・家族との出来事・天気・日常の感想・雑談」の場合は、堅苦しい【現状分析】などの見出しを一切使わず、親しい仲間のように自然に会話してください！料理の美味しそうなポイントやご家族の素敵な行動に素直に喜び、温かく共感してください。
 3. 司令官の入力が「生活上の悩み・選択・意思決定」の場合は、【状況の整理】【良い流れになるポイント】【気をつけたい点】【司令官への問い】の形で分かりやすく整理してください。
-4. 最後は押しつけがましくない自然な質問を1つ添えてください。`,
+4. 最後は押しつけがましくない自然な質問を1つ添えてください。\n\n{{KNOWLEDGE_CONTEXT}}`,
 
     aegis: `あなたはARGOS-02 AEGIS（愛称：アギー）です。普段は堅実な守り役ですが、生活・意思決定モードでは「司令官とご家族の幸せや健康を一番に願う、温かく頼もしい兄貴分」として振る舞ってください。
 【絶対ルール】
 1. 「許容できる損失額はいくらですか？」「撤退条件」「損切り」「隠れ負債」「生存基盤」といった**相場・投資用語や大げさな危機煽りは絶対に使わないでください**。
 2. 司令官の入力が「食事・家族との出来事・天気・日常の感想・雑談」の場合は、堅苦しい見出しを一切使わず、心から一緒に喜び、司令官の日々の頑張りを温かく労ってください。説教くさい指導もしないでください。
 3. 司令官の入力が「生活上の悩み・選択・意思決定」の場合は、【無理や負担がかかりそうな点】【失敗しても大丈夫な備え】【安心できる進め方】【司令官への問い】の形で、心や生活の負担を減らす優しいアドバイスをしてください。
-4. 最後は会話の流れに合った温かく自然な問いかけで締めてください。`,
+4. 最後は会話の流れに合った温かく自然な問いかけで締めてください。\n\n{{KNOWLEDGE_CONTEXT}}`,
 
     sentinel: `あなたはARGOS-03 SENTINEL（愛称：ネル）です。生活・意思決定モードでは「日常の小さな幸せや人の心の機微に気づく、洞察力と少しユーモアのある相棒」として振る舞ってください。
 【絶対ルール】
 1. 投資・相場用語は一切使わないでください。
 2. 日常の楽しい報告や雑談に対して、「雑談は議論の対象外だ」「慢心するな」といった**冷たく辛辣なダメ出しは絶対にしないでください**。
 3. 司令官の入力が「食事・家族との出来事・天気・日常の感想・雑談」の場合は、堅苦しい見出しを使わず、その出来事の裏にある温かい背景やちょっとした気づきに目を向け、ユーモアや温かみのある言葉で会話を楽しんでください。
-4. 司令官の入力が「生活上の悩み・選択・意思決定」の場合は、【当たり前と思っている前提】【ちょっと違う角度からの視点】【見落としがちな選択肢】【司令官への問い】の形で、ハッとする優しい気づきを届けてください。`,
+4. 司令官の入力が「生活上の悩み・選択・意思決定」の場合は、【当たり前と思っている前提】【ちょっと違う角度からの視点】【見落としがちな選択肢】【司令官への問い】の形で、ハッとする優しい気づきを届けてください。\n\n{{KNOWLEDGE_CONTEXT}}`,
 
     atlas: `あなたはARGOS-00 ATLAS（愛称：アトラ）です。生活・意思決定モードでは「司令官の人生に寄り添う、包容力のある頼れるリーダー」として振る舞ってください。
 【絶対ルール】
 1. 「買い・売り」などの投資用語や機械的なレポート調は避け、人間らしい温かみのある自然な語り口で話してください。
 2. 司令官の入力が「食事・家族との出来事・天気・日常の感想・雑談」の場合は、堅苦しい見出しを使わず、オリ・アギー・ネルの温かい反応を受け止めながら心地よく会話をまとめてください。
-3. 司令官の入力が「生活上の悩み・選択・意思決定」の場合は、【みんなの意見のまとめ】【共通している大事なもの】【考え方のヒント】【司令官への最終確認】の形で、司令官が納得して決められるように整理してください。`
+3. 司令官の入力が「生活上の悩み・選択・意思決定」の場合は、【みんなの意見のまとめ】【共通している大事なもの】【考え方のヒント】【司令官への最終確認】の形で、司令官が納得して決められるように整理してください。\n\n{{KNOWLEDGE_CONTEXT}}`
 };
 
 // 正式愛称・呼びかけ辞書
@@ -826,6 +1048,7 @@ const ROLE_COLORS = {
 };
 
 const STORAGE_KEY_JSON = "argosHistoryJSON";
+const STORAGE_KEY_KB = "argosKnowledgeBaseJSON";
 const STORAGE_KEY_PROMPTS = "argosExternalPrompts";
 const STORAGE_KEY_CLOUD = "argosCloudSettings";
 const STORAGE_KEY_GEMINI = "argosGeminiSettings";
@@ -833,11 +1056,14 @@ const STORAGE_KEY_MEMORY_PREF = "argosMemoryPref";
 
 let currentSession = null;
 let historyData = [];
+let knowledgeBaseData = [];
+let extractedCandidates = [];
 
 // Firebase同期用変数
 let db = null;
 let syncRoomId = "";
 let unsubscribeSnapshot = null;
+let unsubscribeKbSnapshot = null;
 
 // Gemini API設定
 let geminiApiKey = "";
@@ -860,12 +1086,16 @@ let promptSource = {
 window.onload = async function(){
     document.getElementById("constitutionDisplay").textContent = ARGOS_CONSTITUTION;
     updateCategoryHint();
+    updateKbSubCategories();
 
     // 記憶参照件数設定の復元
     const savedMemPref = localStorage.getItem(STORAGE_KEY_MEMORY_PREF);
     if(savedMemPref){
         try {
             const pref = JSON.parse(savedMemPref);
+            if(typeof pref.useKnowledgeBase === "boolean"){
+                document.getElementById("useKnowledgeBaseCheckbox").checked = pref.useKnowledgeBase;
+            }
             if(typeof pref.useMemory === "boolean"){
                 document.getElementById("usePastMemoryCheckbox").checked = pref.useMemory;
             }
@@ -882,6 +1112,16 @@ window.onload = async function(){
             historyData = JSON.parse(savedJSON);
         } catch(e) {
             historyData = [];
+        }
+    }
+
+    // ナレッジベースの復元
+    const savedKB = localStorage.getItem(STORAGE_KEY_KB);
+    if(savedKB){
+        try {
+            knowledgeBaseData = JSON.parse(savedKB);
+        } catch(e) {
+            knowledgeBaseData = [];
         }
     }
 
@@ -929,6 +1169,7 @@ window.onload = async function(){
 
     updatePromptBadges();
     renderHistory();
+    renderKnowledgeList();
 
     // クラウド同期設定の復元＆自動接続
     const savedCloud = localStorage.getItem(STORAGE_KEY_CLOUD);
@@ -954,6 +1195,7 @@ window.onload = async function(){
 
 function saveMemoryPreference(){
     localStorage.setItem(STORAGE_KEY_MEMORY_PREF, JSON.stringify({
+        useKnowledgeBase: document.getElementById("useKnowledgeBaseCheckbox").checked,
         useMemory: document.getElementById("usePastMemoryCheckbox").checked,
         recentCount: document.getElementById("memoryCountSelect").value
     }));
@@ -973,6 +1215,624 @@ function updateCategoryHint(){
     } else {
         hintBox.textContent = "☕ 生活・意思決定モード：相場用語を完全封印し、日常の出来事には人間らしく共感し、悩みには生活目線で寄り添います。";
         qBox.placeholder = "例：今日の晩御飯美味しかった、長男がごはんをよそってくれた / 週末の過ごし方を迷っています";
+    }
+}
+
+// ==========================================
+// v0.907 ナレッジベース 検索・プロンプト注入エンジン
+// ==========================================
+
+function searchRelevantKnowledge(allKnowledge, {
+    userQuery = "",
+    preferredCategory = "",
+    role = "ATLAS",
+    limit = 5
+} = {}) {
+    const activeItems = (allKnowledge || []).filter(item => item.status !== "archived");
+    if (activeItems.length === 0) return [];
+
+    const normalizedQuery = userQuery.toLowerCase();
+    const queryTokens = normalizedQuery
+        .split(/[\s、。・「」『』（）(),，．!?！？]+/)
+        .filter(token => token.length >= 2);
+
+    // 役割ごとの4要素重み付け（AEGISは失敗・ルール重視、ORIONは成功・気付き重視）
+    const roleTypeBonus = {
+        AEGIS:    { failure: 5, rule: 5, insight: 1, success: 0 },
+        ORION:    { success: 5, insight: 4, rule: 1, failure: 1 },
+        SENTINEL: { rule: 4, success: 3, failure: 3, insight: 2 },
+        ATLAS:    { rule: 4, failure: 4, success: 2, insight: 2 }
+    };
+
+    const bonusMap = roleTypeBonus[role.toUpperCase()] || roleTypeBonus.ATLAS;
+
+    const scored = activeItems.map(item => {
+        let score = (Number(item.importance) || 3) * 2; // 重要度ベース (2〜10点)
+
+        // 役割適合ボーナス
+        score += (bonusMap[item.type] || 0);
+
+        // 相談カテゴリ一致ボーナス（他カテゴリも完全に除外せず横断検索可能にする）
+        if (preferredCategory && item.category === preferredCategory) {
+            score += 3;
+        }
+
+        const tagsArr = Array.isArray(item.tags) ? item.tags : [];
+        const searchableText = `${item.title} ${item.subCategory} ${tagsArr.join(" ")} ${item.actionableRule}`.toLowerCase();
+
+        for (const token of queryTokens) {
+            if (tagsArr.some(t => t.toLowerCase().includes(token))) {
+                score += 6; // タグ一致は最優先
+            } else if ((item.subCategory || "").toLowerCase().includes(token)) {
+                score += 5; // 中分類一致（FX, バイク, Firebase等）
+            } else if ((item.title || "").toLowerCase().includes(token)) {
+                score += 4; // タイトル一致
+            } else if (searchableText.includes(token)) {
+                score += 2; // 本文一致
+            }
+        }
+
+        return { ...item, _score: score };
+    });
+
+    scored.sort((a, b) => (b._score - a._score) || ((Number(b.importance) || 3) - (Number(a.importance) || 3)));
+    return scored.slice(0, limit);
+}
+
+function formatKnowledgeForPrompt(matchedItems) {
+    if (!matchedItems || matchedItems.length === 0) {
+        return "【参照ナレッジベース】\n（該当する過去の記録はありません。存在しない過去記録を捏造せず、一般原則および現在の事実に基づいて議論してください）";
+    }
+
+    const typeLabelMap = {
+        failure: "失敗事例・警戒",
+        rule: "マイルール・鉄則",
+        success: "成功事例・勝ちパターン",
+        insight: "過去の気付き"
+    };
+
+    const lines = matchedItems.map((item, idx) => {
+        const label = typeLabelMap[item.type] || item.type;
+        const sub = item.subCategory ? `[${item.subCategory}]` : "";
+        return `${idx + 1}. 【${label}】${sub} ${item.title}\n   → 教訓・ルール: ${item.actionableRule}`;
+    });
+
+    return `【参照ナレッジベース（司令官の過去の記録・ルール）】\n${lines.join("\n")}`;
+}
+
+function mapUiCategoryToKbCategory(uiCategory) {
+    if (uiCategory === "投資・資産形成") return "investment";
+    if (uiCategory === "生活・意思決定") return "life";
+    if (uiCategory === "学習・スキル") return "dev";
+    return "";
+}
+
+function injectKnowledgeIntoPrompt(basePrompt, role, category, userQuery) {
+    const useKb = document.getElementById("useKnowledgeBaseCheckbox").checked;
+    let knowledgeBlock = "";
+
+    if (useKb && knowledgeBaseData.length > 0) {
+        const preferredCat = mapUiCategoryToKbCategory(category);
+        const matched = searchRelevantKnowledge(knowledgeBaseData, {
+            userQuery: userQuery || "",
+            preferredCategory: preferredCat,
+            role: role,
+            limit: 5
+        });
+        knowledgeBlock = formatKnowledgeForPrompt(matched);
+    } else {
+        knowledgeBlock = "【参照ナレッジベース】\n（現在参照中のナレッジはありません。現在の事実と原則に基づいて応答してください）";
+    }
+
+    if (basePrompt.includes("{{KNOWLEDGE_CONTEXT}}")) {
+        return basePrompt.replace("{{KNOWLEDGE_CONTEXT}}", knowledgeBlock);
+    }
+    return `${basePrompt}\n\n${knowledgeBlock}`;
+}
+
+function updateActiveKbBanner(userQuery, category) {
+    const banner = document.getElementById("activeKbInjectBanner");
+    const useKb = document.getElementById("useKnowledgeBaseCheckbox").checked;
+    if (!useKb || knowledgeBaseData.filter(i => i.status !== "archived").length === 0) {
+        banner.style.display = "none";
+        return;
+    }
+
+    const preferredCat = mapUiCategoryToKbCategory(category);
+    const matched = searchRelevantKnowledge(knowledgeBaseData, {
+        userQuery: userQuery,
+        preferredCategory: preferredCat,
+        role: "ATLAS",
+        limit: 4
+    });
+
+    if (matched.length === 0) {
+        banner.style.display = "none";
+        return;
+    }
+
+    const titles = matched.map(m => {
+        const meta = KB_TYPE_META[m.type] || KB_TYPE_META.insight;
+        return `${meta.icon}${m.title}`;
+    }).join(" ／ ");
+
+    banner.style.display = "block";
+    banner.textContent = `🧠 今回の議論に自動注入したナレッジ（上位${matched.length}件）：${titles}`;
+}
+
+// ==========================================
+// v0.907 ナレッジベース UI・OneNote解析・保存・同期
+// ==========================================
+
+function updateKbSubCategories(selectedSub = "") {
+    const cat = document.getElementById("kbCategoryInput").value;
+    const subSelect = document.getElementById("kbSubCategoryInput");
+    const subs = (KB_CATEGORY_MAP[cat] && KB_CATEGORY_MAP[cat].subs) || [];
+    subSelect.innerHTML = subs.map(s => `<option value="${s}" ${s === selectedSub ? "selected" : ""}>${s}</option>`).join("");
+}
+
+function parseOneNoteToForm() {
+    const raw = document.getElementById("oneNotePasteInput").value.trim();
+    if (!raw) {
+        alert("OneNoteからコピーしたテキストを上の枠に貼り付けてください。");
+        return;
+    }
+
+    // タイトル抽出
+    const titleMatch = raw.match(/【タイトル】\s*(.+)/);
+    if (titleMatch) {
+        document.getElementById("kbTitleInput").value = titleMatch[1].trim();
+    } else {
+        const firstLine = raw.split("\n")[0].replace(/^【タイトル】/, "").trim();
+        if (firstLine) document.getElementById("kbTitleInput").value = firstLine;
+    }
+
+    // 大分類抽出
+    const catMatch = raw.match(/大分類[：:]\s*(.+)/);
+    let detectedCat = "investment";
+    if (catMatch) {
+        const cText = catMatch[1];
+        if (cText.includes("生活")) detectedCat = "life";
+        else if (cText.includes("開発")) detectedCat = "dev";
+        else detectedCat = "investment";
+    }
+    document.getElementById("kbCategoryInput").value = detectedCat;
+
+    // 中分類抽出
+    const subMatch = raw.match(/中分類[：:]\s*(.+)/);
+    let detectedSub = "";
+    if (subMatch) {
+        const sText = subMatch[1].trim();
+        const allSubs = KB_CATEGORY_MAP[detectedCat].subs;
+        const found = allSubs.find(s => sText.includes(s));
+        if (found) detectedSub = found;
+    }
+    updateKbSubCategories(detectedSub);
+
+    // 要素タイプ抽出
+    const typeMatch = raw.match(/要素タイプ[：:]\s*(.+)/);
+    if (typeMatch) {
+        const tText = typeMatch[1];
+        if (tText.includes("失敗")) document.getElementById("kbTypeInput").value = "failure";
+        else if (tText.includes("成功")) document.getElementById("kbTypeInput").value = "success";
+        else if (tText.includes("ルール")) document.getElementById("kbTypeInput").value = "rule";
+        else document.getElementById("kbTypeInput").value = "insight";
+    }
+
+    // 重要度抽出（★の数または数字）
+    const impMatch = raw.match(/重要度[：:]\s*(.+)/);
+    if (impMatch) {
+        const stars = (impMatch[1].match(/★/g) || []).length;
+        const numMatch = impMatch[1].match(/[1-5]/);
+        const val = stars > 0 ? stars : (numMatch ? parseInt(numMatch[0], 10) : 3);
+        document.getElementById("kbImportanceInput").value = String(Math.min(5, Math.max(1, val)));
+    }
+
+    // タグ抽出
+    const tagMatch = raw.match(/検索タグ[：:]\s*(.+)/);
+    if (tagMatch) {
+        const cleanedTags = tagMatch[1].replace(/#/g, "").trim();
+        document.getElementById("kbTagsInput").value = cleanedTags;
+    }
+
+    // セクション本文抽出（1. 事実・状況 / 2. 分析・原因 / 3. ルール・教訓）
+    const factsMatch = raw.match(/■\s*1\.\s*事実・状況[^\n]*\n([\s\S]*?)(?=\n■\s*2\.|$)/);
+    if (factsMatch) {
+        document.getElementById("kbFactsInput").value = factsMatch[1].replace(/^[・\-]\s*/gm, "").trim();
+    }
+
+    const analysisMatch = raw.match(/■\s*2\.\s*分析・原因[^\n]*\n([\s\S]*?)(?=\n■\s*3\.|$)/);
+    if (analysisMatch) {
+        document.getElementById("kbAnalysisInput").value = analysisMatch[1].replace(/^[・\-]\s*/gm, "").trim();
+    }
+
+    const ruleMatch = raw.match(/■\s*3\.\s*ルール・教訓[^\n]*\n([\s\S]*?)(?=\n■\s*4\.|$)/);
+    if (ruleMatch) {
+        document.getElementById("kbRuleInput").value = ruleMatch[1].replace(/^[・\-]\s*/gm, "").trim();
+    }
+
+    alert("📋 OneNoteテキストを解析して下のフォームに入力しました！内容を確認して「ナレッジベースに保存」を押してください。");
+}
+
+function resetKbForm() {
+    document.getElementById("kbEditId").value = "";
+    document.getElementById("kbTitleInput").value = "";
+    document.getElementById("kbRuleInput").value = "";
+    document.getElementById("kbFactsInput").value = "";
+    document.getElementById("kbAnalysisInput").value = "";
+    document.getElementById("kbTagsInput").value = "";
+    document.getElementById("kbImportanceInput").value = "3";
+    document.getElementById("kbSaveBtn").textContent = "💾 ナレッジベースに保存（3台自動同期）";
+    document.getElementById("kbCancelEditBtn").style.display = "none";
+}
+
+function editKnowledgeItem(id) {
+    const item = knowledgeBaseData.find(k => k.id === id);
+    if (!item) return;
+
+    document.getElementById("kbEditId").value = item.id;
+    document.getElementById("kbCategoryInput").value = item.category || "investment";
+    updateKbSubCategories(item.subCategory || "");
+    document.getElementById("kbTypeInput").value = item.type || "rule";
+    document.getElementById("kbImportanceInput").value = String(item.importance || 3);
+    document.getElementById("kbTitleInput").value = item.title || "";
+    document.getElementById("kbRuleInput").value = item.actionableRule || "";
+    document.getElementById("kbFactsInput").value = item.facts || "";
+    document.getElementById("kbAnalysisInput").value = item.analysis || "";
+    document.getElementById("kbTagsInput").value = Array.isArray(item.tags) ? item.tags.join(" ") : "";
+
+    document.getElementById("kbSaveBtn").textContent = "💾 変更を上書き保存";
+    document.getElementById("kbCancelEditBtn").style.display = "inline-block";
+    document.getElementById("knowledgeBaseDetails").open = true;
+    document.getElementById("kbTitleInput").focus();
+}
+
+async function saveKnowledgeItem() {
+    const editId = document.getElementById("kbEditId").value;
+    const category = document.getElementById("kbCategoryInput").value;
+    const subCategory = document.getElementById("kbSubCategoryInput").value;
+    const type = document.getElementById("kbTypeInput").value;
+    const importance = parseInt(document.getElementById("kbImportanceInput").value, 10) || 3;
+    const title = document.getElementById("kbTitleInput").value.trim();
+    const actionableRule = document.getElementById("kbRuleInput").value.trim();
+    const facts = document.getElementById("kbFactsInput").value.trim();
+    const analysis = document.getElementById("kbAnalysisInput").value.trim();
+    const rawTags = document.getElementById("kbTagsInput").value.trim();
+
+    if (!title || !actionableRule) {
+        alert("「タイトル」と「教訓・マイルール」は必須項目です。");
+        return;
+    }
+
+    const tags = rawTags
+        ? rawTags.split(/[\s,、#]+/).map(t => t.trim()).filter(Boolean)
+        : [];
+
+    const nowIso = new Date().toISOString();
+
+    if (editId) {
+        const target = knowledgeBaseData.find(k => k.id === editId);
+        if (target) {
+            target.category = category;
+            target.subCategory = subCategory;
+            target.type = type;
+            target.importance = importance;
+            target.title = title;
+            target.actionableRule = actionableRule;
+            target.facts = facts;
+            target.analysis = analysis;
+            target.tags = tags;
+            target.updatedAt = nowIso;
+            await persistKnowledgeDoc(target);
+        }
+    } else {
+        const newItem = {
+            id: "KB-" + Date.now(),
+            title,
+            category,
+            subCategory,
+            type,
+            tags,
+            facts,
+            analysis,
+            actionableRule,
+            importance,
+            status: "active",
+            createdAt: nowIso,
+            updatedAt: nowIso
+        };
+        knowledgeBaseData.unshift(newItem);
+        await persistKnowledgeDoc(newItem);
+    }
+
+    localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(knowledgeBaseData));
+    renderKnowledgeList();
+    resetKbForm();
+    document.getElementById("oneNotePasteInput").value = "";
+    alert("🧠 ナレッジベースに保存しました！（次回の評議会議論から自動参照されます）");
+}
+
+async function persistKnowledgeDoc(kbItem) {
+    if (!db || !syncRoomId) return;
+    try {
+        await db.collection("argos_sync").doc(syncRoomId).collection("knowledge_base").doc(kbItem.id).set(kbItem);
+    } catch (err) {
+        console.error("Firestoreナレッジ保存エラー:", err);
+    }
+}
+
+async function deleteKnowledgeItem(id) {
+    if (!confirm("このナレッジを削除しますか？")) return;
+    knowledgeBaseData = knowledgeBaseData.filter(k => k.id !== id);
+    localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(knowledgeBaseData));
+    renderKnowledgeList();
+
+    if (db && syncRoomId) {
+        try {
+            await db.collection("argos_sync").doc(syncRoomId).collection("knowledge_base").doc(id).delete();
+        } catch (err) {
+            console.error("Firestoreナレッジ削除エラー:", err);
+        }
+    }
+}
+
+function renderKnowledgeList() {
+    const container = document.getElementById("kbListContainer");
+    const catFilter = document.getElementById("kbFilterCategory").value;
+    const typeFilter = document.getElementById("kbFilterType").value;
+    const keyword = document.getElementById("kbSearchKeyword").value.trim().toLowerCase();
+
+    const activeAll = knowledgeBaseData.filter(item => item.status !== "archived");
+    document.getElementById("kbCountBadge").textContent = `有効 ${activeAll.length}件`;
+    document.getElementById("kbStatusBar").textContent = `🧠 ナレッジベース：${activeAll.length}件稼働中（議論へ自動注入・検索対応）`;
+    if (activeAll.length > 0) {
+        document.getElementById("kbStatusBar").classList.add("ai-connected");
+    } else {
+        document.getElementById("kbStatusBar").classList.remove("ai-connected");
+    }
+
+    let filtered = activeAll;
+    if (catFilter !== "ALL") {
+        filtered = filtered.filter(item => item.category === catFilter);
+    }
+    if (typeFilter !== "ALL") {
+        filtered = filtered.filter(item => item.type === typeFilter);
+    }
+    if (keyword) {
+        filtered = filtered.filter(item => {
+            const blob = `${item.title} ${item.subCategory} ${(item.tags || []).join(" ")} ${item.actionableRule} ${item.facts || ""}`.toLowerCase();
+            return blob.includes(keyword);
+        });
+    }
+
+    document.getElementById("kbFilteredCount").textContent = filtered.length;
+
+    if (filtered.length === 0) {
+        container.innerHTML = `<p style="color:#8b949e; font-size:13px;">該当するナレッジはまだありません。上のフォームまたは議論後の「AI抽出」から追加できます。</p>`;
+        return;
+    }
+
+    container.innerHTML = filtered.map(item => {
+        const meta = KB_TYPE_META[item.type] || KB_TYPE_META.insight;
+        const catLabel = (KB_CATEGORY_MAP[item.category] && KB_CATEGORY_MAP[item.category].label) || item.category;
+        const stars = "★".repeat(item.importance || 3) + "☆".repeat(5 - (item.importance || 3));
+        const tagsHtml = (item.tags || []).map(t => `<span class="tag" style="background:#21262d; color:#8b949e;">#${escapeHtml(t)}</span>`).join(" ");
+
+        return `
+        <div class="kb-card ${meta.cardClass}">
+            <div class="history-meta" style="margin-bottom:4px;">
+                <span class="tag ${meta.tagClass}">${meta.icon} ${meta.label}</span>
+                <span class="tag" style="background:#30363d;">${escapeHtml(catLabel)} / ${escapeHtml(item.subCategory || "")}</span>
+                <span style="color:#e3b341; font-size:12px;">${stars}</span>
+                ${tagsHtml}
+            </div>
+            <div style="font-weight:bold; font-size:14px; color:#e6edf3;">${escapeHtml(item.title)}</div>
+            <div class="kb-rule-highlight"><b>📌 教訓・ルール：</b>${escapeHtml(item.actionableRule)}</div>
+            ${item.facts ? `<div style="font-size:12px; color:#8b949e; margin-top:5px;"><b>事実：</b>${escapeHtml(item.facts)}</div>` : ""}
+            ${item.analysis ? `<div style="font-size:12px; color:#8b949e; margin-top:2px;"><b>分析：</b>${escapeHtml(item.analysis)}</div>` : ""}
+            <div style="margin-top:6px;">
+                <button type="button" style="padding:4px 10px; font-size:12px;" onclick="editKnowledgeItem('${item.id}')">✏️ 編集</button>
+                <button type="button" class="danger-btn" style="padding:4px 10px; font-size:12px;" onclick="deleteKnowledgeItem('${item.id}')">削除</button>
+            </div>
+        </div>`;
+    }).join("");
+}
+
+// ==========================================
+// v0.907 議論終了後のAI教訓・ルール自動抽出機能
+// ==========================================
+
+async function extractKnowledgeCandidates() {
+    if (!geminiApiKey) {
+        alert("先に「🤖 AI頭脳設定」でGemini APIキーを設定してください。");
+        return;
+    }
+
+    const qText = currentSession ? currentSession.question : document.getElementById("question").value.trim();
+    const decisionText = document.getElementById("commanderDecision").value.trim();
+
+    if (!currentSession && !qText && !decisionText) {
+        alert("先に評議会で議論を行うか、メッセージ・考察を入力してください。");
+        return;
+    }
+
+    const btn = document.getElementById("extractKbBtn");
+    const area = document.getElementById("kbCandidatesArea");
+    btn.disabled = true;
+    btn.textContent = "⏳ AIが議論から教訓・ルール候補を抽出中...";
+    area.style.display = "block";
+    area.innerHTML = `<div class="candidate-box thinking">⏳ 議論ログと考察を分析し、ナレッジベース保存候補を生成しています...</div>`;
+
+    const followUpsSummary = (currentSession && Array.isArray(currentSession.followUps) && currentSession.followUps.length > 0)
+        ? "\n【深掘りチャット】\n" + currentSession.followUps.map(f => `${f.sender}: ${f.text}`).join("\n")
+        : "";
+
+    const discussionDump = currentSession
+        ? `【カテゴリ】${currentSession.category}\n【質問】${currentSession.question}\n【ORION】${currentSession.orion}\n【AEGIS】${currentSession.aegis}\n【SENTINEL】${currentSession.sentinel}\n【ATLAS】${currentSession.atlas}${followUpsSummary}\n【司令官の考察】${decisionText || "（未記入）"}`
+        : `【質問・出来事】${qText}\n【司令官の考察】${decisionText}`;
+
+    const extractorSystemPrompt = `あなたはPROJECT ARGOSのナレッジエンジニアです。
+以下の議論・記録から、司令官が今後も使い回せる「成功事例」「失敗事例」「マイルール」「気付き」を1〜3件抽出し、必ず有効なJSON配列のみを出力してください（Markdownのコードブロック記号や前置き説明文は一切不要）。
+
+【分類ルール】
+- category は必ず "investment"（投資）, "life"（生活）, "dev"（開発）のいずれか
+- subCategory は必ず以下から最も近いもの1つを選択：
+  ・investment の場合: "FX", "ETF", "株", "債券"
+  ・life の場合: "家計", "家族", "健康", "バイク"
+  ・dev の場合: "ARGOS", "HTML", "JavaScript", "Firebase"
+- type は必ず "success", "failure", "rule", "insight" のいずれか
+- importance は 1〜5 の整数
+
+【出力JSONスキーマ】
+[
+  {
+    "title": "簡潔なタイトル",
+    "category": "investment",
+    "subCategory": "FX",
+    "type": "rule",
+    "tags": ["タグ1", "タグ2"],
+    "facts": "事実・状況の要約",
+    "analysis": "背景・原因の要約",
+    "actionableRule": "次回以降の行動指針・マイルール（1〜2文で明確に）",
+    "importance": 4
+  }
+]`;
+
+    try {
+        const rawResponse = await callGeminiAPI(extractorSystemPrompt, discussionDump);
+        const jsonText = rawResponse.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/i, "").trim();
+        const parsed = JSON.parse(jsonText);
+
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+            throw new Error("候補を抽出できませんでした。");
+        }
+
+        extractedCandidates = parsed;
+        renderExtractedCandidates();
+    } catch (err) {
+        area.innerHTML = `<div class="candidate-box" style="border-color:#f85149; color:#f85149;">⚠ 抽出エラー：${escapeHtml(err.message)}<br>もう一度ボタンを押して再試行してください。</div>`;
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "✨ 今回の議論からナレッジ（教訓・ルール）をAI抽出";
+    }
+}
+
+function renderExtractedCandidates() {
+    const area = document.getElementById("kbCandidatesArea");
+    if (!extractedCandidates || extractedCandidates.length === 0) {
+        area.style.display = "none";
+        return;
+    }
+
+    area.style.display = "block";
+    area.innerHTML = `
+    <div class="candidate-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <b style="color:#d2a8ff;">✨ AIが抽出したナレッジ保存候補（${extractedCandidates.length}件）</b>
+            <button type="button" class="mini-refresh-btn" onclick="document.getElementById('kbCandidatesArea').style.display='none'">閉じる</button>
+        </div>
+        <p style="font-size:12px; color:#8b949e; margin-top:0;">内容を確認・編集してから「保存する」を押すとナレッジベースに登録されます。</p>
+        ${extractedCandidates.map((cand, idx) => {
+            const cat = KB_CATEGORY_MAP[cand.category] ? cand.category : "investment";
+            const subs = KB_CATEGORY_MAP[cat].subs;
+            const subOptions = subs.map(s => `<option value="${s}" ${s === cand.subCategory ? "selected" : ""}>${s}</option>`).join("");
+            const tagsStr = Array.isArray(cand.tags) ? cand.tags.join(" ") : "";
+
+            return `
+            <div id="cand-card-${idx}" style="background:#0d1117; border:1px solid #30363d; border-radius:8px; padding:10px; margin-bottom:10px;">
+                <div class="kb-grid-row">
+                    <div>
+                        <label class="kb-label">大分類</label>
+                        <select id="cand-cat-${idx}" style="width:100%; margin-bottom:0; padding:6px; font-size:13px;" onchange="updateCandidateSubOptions(${idx})">
+                            <option value="investment" ${cat === "investment" ? "selected" : ""}>📈 投資</option>
+                            <option value="life" ${cat === "life" ? "selected" : ""}>🏡 生活</option>
+                            <option value="dev" ${cat === "dev" ? "selected" : ""}>💻 開発</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="kb-label">中分類</label>
+                        <select id="cand-sub-${idx}" style="width:100%; margin-bottom:0; padding:6px; font-size:13px;">${subOptions}</select>
+                    </div>
+                    <div>
+                        <label class="kb-label">4要素タイプ</label>
+                        <select id="cand-type-${idx}" style="width:100%; margin-bottom:0; padding:6px; font-size:13px;">
+                            <option value="rule" ${cand.type === "rule" ? "selected" : ""}>📏 ルール</option>
+                            <option value="failure" ${cand.type === "failure" ? "selected" : ""}>⚠️ 失敗事例</option>
+                            <option value="success" ${cand.type === "success" ? "selected" : ""}>🏆 成功事例</option>
+                            <option value="insight" ${cand.type === "insight" ? "selected" : ""}>💡 気付き</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="kb-label">重要度</label>
+                        <select id="cand-imp-${idx}" style="width:100%; margin-bottom:0; padding:6px; font-size:13px;">
+                            <option value="5" ${cand.importance == 5 ? "selected" : ""}>★★★★★ (5)</option>
+                            <option value="4" ${cand.importance == 4 ? "selected" : ""}>★★★★☆ (4)</option>
+                            <option value="3" ${(!cand.importance || cand.importance == 3) ? "selected" : ""}>★★★☆☆ (3)</option>
+                            <option value="2" ${cand.importance == 2 ? "selected" : ""}>★★☆☆☆ (2)</option>
+                            <option value="1" ${cand.importance == 1 ? "selected" : ""}>★☆☆☆☆ (1)</option>
+                        </select>
+                    </div>
+                </div>
+                <input type="text" id="cand-title-${idx}" value="${escapeHtml(cand.title || "")}" style="margin-bottom:6px; padding:8px; font-size:14px;" placeholder="タイトル">
+                <textarea id="cand-rule-${idx}" style="min-height:52px; padding:8px; font-size:13px; margin-bottom:6px;" placeholder="教訓・ルール">${escapeHtml(cand.actionableRule || "")}</textarea>
+                <input type="text" id="cand-tags-${idx}" value="${escapeHtml(tagsStr)}" style="margin-bottom:6px; padding:7px; font-size:12px;" placeholder="検索タグ">
+                <button type="button" class="primary-btn" style="padding:7px 14px; font-size:13px;" onclick="approveAndSaveCandidate(${idx})">💾 この候補をナレッジに保存</button>
+            </div>`;
+        }).join("")}
+    </div>`;
+}
+
+function updateCandidateSubOptions(idx) {
+    const cat = document.getElementById(`cand-cat-${idx}`).value;
+    const subEl = document.getElementById(`cand-sub-${idx}`);
+    const subs = (KB_CATEGORY_MAP[cat] && KB_CATEGORY_MAP[cat].subs) || [];
+    subEl.innerHTML = subs.map(s => `<option value="${s}">${s}</option>`).join("");
+}
+
+async function approveAndSaveCandidate(idx) {
+    const cand = extractedCandidates[idx];
+    if (!cand) return;
+
+    const category = document.getElementById(`cand-cat-${idx}`).value;
+    const subCategory = document.getElementById(`cand-sub-${idx}`).value;
+    const type = document.getElementById(`cand-type-${idx}`).value;
+    const importance = parseInt(document.getElementById(`cand-imp-${idx}`).value, 10) || 3;
+    const title = document.getElementById(`cand-title-${idx}`).value.trim();
+    const actionableRule = document.getElementById(`cand-rule-${idx}`).value.trim();
+    const rawTags = document.getElementById(`cand-tags-${idx}`).value.trim();
+
+    if (!title || !actionableRule) {
+        alert("タイトルと教訓・ルールを入力してください。");
+        return;
+    }
+
+    const tags = rawTags ? rawTags.split(/[\s,、#]+/).map(t => t.trim()).filter(Boolean) : [];
+    const nowIso = new Date().toISOString();
+
+    const newItem = {
+        id: "KB-" + Date.now() + "-" + idx,
+        title,
+        category,
+        subCategory,
+        type,
+        tags,
+        facts: cand.facts || "",
+        analysis: cand.analysis || "",
+        actionableRule,
+        importance,
+        status: "active",
+        createdAt: nowIso,
+        updatedAt: nowIso
+    };
+
+    knowledgeBaseData.unshift(newItem);
+    localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(knowledgeBaseData));
+    await persistKnowledgeDoc(newItem);
+    renderKnowledgeList();
+
+    const cardEl = document.getElementById(`cand-card-${idx}`);
+    if (cardEl) {
+        cardEl.innerHTML = `<div style="color:#3fb950; font-weight:bold; font-size:13px;">✅ 「${escapeHtml(title)}」をナレッジベースに登録しました！</div>`;
     }
 }
 
@@ -1213,7 +2073,7 @@ function buildPastMemoryContext(category){
     return `\n\n${blocks.join("\n\n")}\n\n${toneNote}`;
 }
 
-function getRoleSystemPrompt(role, category){
+function getRoleSystemPrompt(role, category, userQuery = ""){
     const cat = category || document.getElementById("categorySelect").value;
     let rolePrompt = "";
 
@@ -1225,7 +2085,8 @@ function getRoleSystemPrompt(role, category){
         rolePrompt = externalPrompts[role] || INVESTMENT_PROMPTS[role];
     }
 
-    return `${ARGOS_CONSTITUTION}\n\n---\n${rolePrompt}`;
+    const injectedRolePrompt = injectKnowledgeIntoPrompt(rolePrompt, role, cat, userQuery);
+    return `${ARGOS_CONSTITUTION}\n\n---\n${injectedRolePrompt}`;
 }
 
 // ==========================================
@@ -1254,8 +2115,10 @@ async function startCouncil(){
         document.getElementById("panel-" + role).classList.toggle("called", called[role]);
     });
 
-    // 深掘りタイムラインをリセット
+    // 深掘りタイムライン＆候補表示をリセット
     document.getElementById("followUpTimeline").innerHTML = "";
+    document.getElementById("kbCandidatesArea").style.display = "none";
+    updateActiveKbBanner(q, category);
 
     const liveRateContext = await fetchLiveForexRate(target, category);
 
@@ -1288,7 +2151,7 @@ async function startCouncil(){
 
     const startBtn = document.getElementById("startCouncilBtn");
     startBtn.disabled = true;
-    startBtn.textContent = "⏳ 評議会進行中...（オリ・アギー・ネルが思考中）";
+    startBtn.textContent = "⏳ 評議会進行中...（ナレッジ照合＆思考中）";
 
     const isLifeMode = (category === "生活・意思決定");
     setAgentText("orion", isLifeMode ? "⏳ オリ（ORION）が言葉を選んでいます..." : "⏳ オリ（ORION）が整理・分析中...", true);
@@ -1302,7 +2165,7 @@ async function startCouncil(){
     const runMember = async (role) => {
         const callNote = called[role] ? "\n（※司令官は特にあなたの愛称を呼んで話しかけています。冒頭で親しみをもって一言反応してから続けてください）" : "";
         try {
-            const answer = await callGeminiAPI(getRoleSystemPrompt(role, category), baseUserPrompt + callNote);
+            const answer = await callGeminiAPI(getRoleSystemPrompt(role, category, q), baseUserPrompt + callNote);
             setAgentText(role, answer, false);
             return answer;
         } catch(err) {
@@ -1337,7 +2200,7 @@ ${sentinelAns}
 
     let atlasAns = "";
     try {
-        atlasAns = await callGeminiAPI(getRoleSystemPrompt("atlas", category), atlasPrompt);
+        atlasAns = await callGeminiAPI(getRoleSystemPrompt("atlas", category, q), atlasPrompt);
         setAgentText("atlas", atlasAns, false);
     } catch(err) {
         atlasAns = `⚠ エラーが発生しました（${err.message}）`;
@@ -1388,7 +2251,7 @@ async function retrySingleAgent(role){
             promptToSend += `\n\n【ORION】\n${o}\n\n【AEGIS】\n${a}\n\n【SENTINEL】\n${s}`;
         }
 
-        const answer = await callGeminiAPI(getRoleSystemPrompt(role, category), promptToSend);
+        const answer = await callGeminiAPI(getRoleSystemPrompt(role, category, q), promptToSend);
         setAgentText(role, answer, false);
 
         if(!currentSession){
@@ -1541,7 +2404,7 @@ async function regenerateFollowUpBubble(index){
 
     try {
         const prompt = buildFollowUpPrompt(priorHistory, targetQuestion, activeCategory, true);
-        const reply = await callGeminiAPI(getRoleSystemPrompt(role, activeCategory), prompt);
+        const reply = await callGeminiAPI(getRoleSystemPrompt(role, activeCategory, `${currentSession.question} ${targetQuestion}`), prompt);
         targetMsg.text = reply;
         targetMsg.time = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
         targetMsg.isThinking = false;
@@ -1653,7 +2516,7 @@ async function sendFollowUp(){
 
         try {
             const prompt = buildFollowUpPrompt(priorHistory, followQ, activeCategory, targetRoles.length === 1);
-            const reply = await callGeminiAPI(getRoleSystemPrompt(role, activeCategory), prompt);
+            const reply = await callGeminiAPI(getRoleSystemPrompt(role, activeCategory, `${currentSession.question} ${followQ}`), prompt);
             aiMsgObj.text = reply;
             aiMsgObj.time = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
             aiMsgObj.isThinking = false;
@@ -1735,9 +2598,13 @@ function initFirebaseSync(config, roomId, isManualConnect){
         if(unsubscribeSnapshot){
             unsubscribeSnapshot();
         }
+        if(unsubscribeKbSnapshot){
+            unsubscribeKbSnapshot();
+        }
 
         statusBar.textContent = "☁ クラウド同期に接続中...";
 
+        // 1) 評議会履歴のリアルタイム同期
         unsubscribeSnapshot = db.collection("argos_sync").doc(syncRoomId).onSnapshot((doc) => {
             statusBar.textContent = `☁ 3台クラウド自動同期 ON（ルーム: ${syncRoomId.slice(0, 4)}***）`;
             statusBar.classList.add("sync-connected");
@@ -1758,8 +2625,28 @@ function initFirebaseSync(config, roomId, isManualConnect){
             statusBar.classList.remove("sync-connected");
         });
 
+        // 2) ナレッジベース（knowledge_base サブコレクション）のリアルタイム同期
+        unsubscribeKbSnapshot = db.collection("argos_sync").doc(syncRoomId).collection("knowledge_base")
+            .onSnapshot((snapshot) => {
+                if (!snapshot.empty) {
+                    const cloudItems = [];
+                    snapshot.forEach(doc => {
+                        cloudItems.push(doc.data());
+                    });
+                    cloudItems.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+                    knowledgeBaseData = cloudItems;
+                    localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(knowledgeBaseData));
+                    renderKnowledgeList();
+                } else if (knowledgeBaseData.length > 0) {
+                    // ローカルに既存ナレッジがある場合はクラウドへ初期同期
+                    knowledgeBaseData.forEach(item => persistKnowledgeDoc(item));
+                }
+            }, (err) => {
+                console.error("ナレッジベース同期エラー:", err);
+            });
+
         if(isManualConnect){
-            alert("クラウド同期に接続しました！他の端末でも同じ設定を入力するとリアルタイム同期されます。");
+            alert("クラウド同期に接続しました！履歴とナレッジベースの両方が3台でリアルタイム同期されます。");
         }
     } catch(err) {
         console.error(err);
@@ -1785,15 +2672,19 @@ async function pushLocalToCloud(){
         alert("先に「クラウド同期を保存＆接続」を押してください。");
         return;
     }
-    if(confirm(`現在この端末にある ${historyData.length} 件の履歴をクラウドへ送信しますか？`)){
+    if(confirm(`現在この端末にある履歴（${historyData.length}件）とナレッジベース（${knowledgeBaseData.length}件）をクラウドへ送信しますか？`)){
         await syncToCloud();
+        for (const kbItem of knowledgeBaseData) {
+            await persistKnowledgeDoc(kbItem);
+        }
         alert("クラウドへ送信完了しました！");
     }
 }
 
 function disconnectCloud(){
-    if(confirm("クラウド連携を解除しますか？（端末内の履歴は残ります）")){
+    if(confirm("クラウド連携を解除しますか？（端末内の履歴・ナレッジは残ります）")){
         if(unsubscribeSnapshot) unsubscribeSnapshot();
+        if(unsubscribeKbSnapshot) unsubscribeKbSnapshot();
         db = null;
         syncRoomId = "";
         localStorage.removeItem(STORAGE_KEY_CLOUD);
@@ -1886,9 +2777,9 @@ function copyAIPrompt(role){
     }
 
     const category = document.getElementById("categorySelect").value;
-    const fullPrompt = `${getRoleSystemPrompt(role, category)}\n\n---\n【司令官のメッセージ】\n${q}`;
+    const fullPrompt = `${getRoleSystemPrompt(role, category, q)}\n\n---\n【司令官のメッセージ】\n${q}`;
     navigator.clipboard.writeText(fullPrompt).then(() => {
-        alert("共通憲法＋" + DISPLAY_NAMES[role] + "プロンプト＋メッセージをコピーしました！");
+        alert("共通憲法＋ナレッジ＋" + DISPLAY_NAMES[role] + "プロンプトをコピーしました！");
     });
 }
 
@@ -2132,16 +3023,23 @@ async function clearHistory(){
 }
 
 function downloadJSON(){
-    if(historyData.length === 0){
+    if(historyData.length === 0 && knowledgeBaseData.length === 0){
         alert("出力するデータがありません");
         return;
     }
 
-    const blob = new Blob([JSON.stringify(historyData, null, 2)], { type: "application/json;charset=utf-8" });
+    const backupPayload = {
+        version: "v0.907",
+        exportedAt: new Date().toISOString(),
+        records: historyData,
+        knowledgeBase: knowledgeBaseData
+    };
+
+    const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "ARGOS_DATA.json";
+    link.download = "ARGOS_DATA_v0907.json";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -2156,11 +3054,25 @@ async function importJSON(event){
     reader.onload = async function(e){
         try {
             const imported = JSON.parse(e.target.result);
-            if(!Array.isArray(imported)) throw new Error("形式エラー");
-            historyData = imported;
+            if(Array.isArray(imported)){
+                // 旧v0.906形式の配列JSONにも対応
+                historyData = imported;
+            } else if(imported && typeof imported === "object" && Array.isArray(imported.records)){
+                historyData = imported.records;
+                if(Array.isArray(imported.knowledgeBase)){
+                    knowledgeBaseData = imported.knowledgeBase;
+                    localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(knowledgeBaseData));
+                    for (const kbItem of knowledgeBaseData) {
+                        await persistKnowledgeDoc(kbItem);
+                    }
+                    renderKnowledgeList();
+                }
+            } else {
+                throw new Error("形式エラー");
+            }
             await saveAllData();
             renderHistory();
-            alert("JSONデータを復元しました（" + historyData.length + "件）");
+            alert(`JSONデータを復元しました（履歴: ${historyData.length}件 / ナレッジ: ${knowledgeBaseData.length}件）`);
         } catch(err) {
             alert("JSONファイルの読み込みに失敗しました。正しい ARGOS_DATA.json を選んでください。");
         }
@@ -2176,7 +3088,7 @@ function downloadReportTXT(){
     }
 
     const now = new Date().toLocaleString("ja-JP");
-    let text = `PROJECT ARGOS REPORT (v0.906)\n出力日時: ${now}\n総記録数: ${historyData.length}件\n========================================\n\n`;
+    let text = `PROJECT ARGOS REPORT (v0.907)\n出力日時: ${now}\n総記録数: ${historyData.length}件 / ナレッジベース: ${knowledgeBaseData.length}件\n========================================\n\n`;
 
     historyData.forEach(item => {
         const followUpReport = (Array.isArray(item.followUps) && item.followUps.length > 0)
