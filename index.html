@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>PROJECT ARGOS v0.907</title>
+<title>PROJECT ARGOS v0.909</title>
 
 <!-- PWA / マルチデバイスアプリ化設定 -->
 <link rel="manifest" href="manifest.json">
@@ -344,6 +344,68 @@ summary{
     font-weight:bold;
 }
 
+/* v0.908 画像アップロード＆解説図解スタイル */
+.vision-upload-box{
+    background:#131926;
+    border:1px dashed #388bfd;
+    border-radius:8px;
+    padding:10px 12px;
+    margin-top:10px;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.vision-upload-box.dragover{
+    background:#1b283d;
+    border-color:#58a6ff;
+}
+
+.vision-preview-wrap{
+    display:none;
+    margin-top:10px;
+    position:relative;
+    background:#0d1117;
+    border:1px solid #30363d;
+    border-radius:8px;
+    padding:8px;
+}
+
+.vision-preview-wrap img{
+    max-width:100%;
+    max-height:280px;
+    border-radius:6px;
+    display:block;
+    margin:auto;
+}
+
+.visual-diagram-box{
+    display:none;
+    margin-top:14px;
+    background:#0d1117;
+    border:1px solid #d29922;
+    border-radius:10px;
+    padding:12px;
+}
+
+.visual-diagram-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:8px;
+    color:#e3b341;
+    font-weight:bold;
+    font-size:14px;
+}
+
+.visual-diagram-box canvas{
+    width:100%;
+    height:auto;
+    border-radius:8px;
+    border:1px solid #30363d;
+    display:block;
+}
+
 .orion{ border-left:5px solid #58a6ff; }
 .aegis{ border-left:5px solid #3fb950; }
 .sentinel{ border-left:5px solid #f85149; }
@@ -568,7 +630,7 @@ summary{
 
 <body>
 
-<h1>PROJECT ARGOS v0.907</h1>
+<h1>PROJECT ARGOS v0.909</h1>
 <div class="slogan">「判断を委ねない。判断を強化する。」</div>
 
 <div class="status-bar-group">
@@ -593,8 +655,8 @@ summary{
         <br><br>
         <b>② 使用モデル（無料枠対応）：</b><br>
         <select id="geminiModelSelect" style="margin-top:4px; width:100%;" onchange="toggleCustomModelInput()">
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（推奨：最新・無料枠対応）</option>
-            <option value="gemini-4-hydrogen">gemini-4-hydrogen（最新世代・高性能）</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（推奨：画像解析対応・無料枠低コスト）</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash（高性能・無料枠対応）</option>
             <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（旧世代・軽量）</option>
             <option value="custom">その他（下にモデル名を直接入力）</option>
         </select>
@@ -639,18 +701,18 @@ summary{
     </summary>
     <div style="margin-top:12px;">
         <p style="font-size:13px; color:#8b949e; margin-top:0;">
-        サーバー上のプロンプトは起動時に自動読込されます（<code>{{KNOWLEDGE_CONTEXT}}</code> を含むv0.907プロンプトに対応済み）。
+        サーバー上のプロンプトは起動時に自動読込されます（<code>{{KNOWLEDGE_CONTEXT}}</code> を含むv0.907以降のプロンプトに対応済み）。
         </p>
         <input type="file" id="promptFiles" multiple accept=".txt" onchange="loadPromptFiles(event)">
     </div>
 </details>
 
 <!-- ==========================================
-     v0.907 新機能：ARGOSナレッジベース（記憶から知識へ）
+     v0.907〜v0.908：ARGOSナレッジベース（記憶から知識へ）
      ========================================== -->
 <details id="knowledgeBaseDetails" class="kb-section">
     <summary style="color:#58a6ff;">
-        🧠 ARGOSナレッジベース（v0.907：成功・失敗・ルール・気付きの登録＆検索）
+        🧠 ARGOSナレッジベース（成功・失敗・ルール・気付きの登録＆検索）
         <span id="kbCountBadge" class="status-badge status-loaded" style="margin-left:6px;">有効 0件</span>
     </summary>
     <div style="margin-top:12px; font-size:13px; color:#c9d1d9;">
@@ -770,10 +832,36 @@ summary{
 
 <textarea
 id="question"
-placeholder="例：ポンド円どこまで下がるかな / 今日の晩御飯美味しかったよ / 英語の勉強を毎日続けるコツは？"></textarea>
+placeholder="例：ドル円4時間足。160.79で押し目買い、160.22損切り、目標161.73で考えているけどどうかな？（チャートスクショをCtrl+Vで直接貼り付けもできます）"></textarea>
 
-<!-- 記憶参照・ナレッジベース連携コントロール -->
+<!-- v0.909 画像・カメラ撮影アップロード＆貼付エリア -->
+<div id="visionDropZone" class="vision-upload-box">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+        <span style="font-size:13px; color:#79c0ff; font-weight:bold;">
+            📷 画像・カメラ解析（v0.909）：カメラ撮影 / 写真選択 / 貼付（GPS位置情報自動削除済）
+        </span>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button type="button" class="primary-btn" style="margin-top:0; padding:7px 12px; font-size:12px;" onclick="document.getElementById('visionCameraInput').click()">📷 カメラで撮影</button>
+            <button type="button" class="copy-btn" style="margin-top:0;" onclick="document.getElementById('visionImageInput').click()">📂 画像を選択</button>
+            <input type="file" id="visionCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleVisionFileSelect(event)">
+            <input type="file" id="visionImageInput" accept="image/*" style="display:none;" onchange="handleVisionFileSelect(event)">
+        </div>
+    </div>
+    <div id="visionPreviewWrap" class="vision-preview-wrap">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:12px; color:#3fb950;">
+            <span id="visionImageInfo">✅ 画像添付済み（EXIF/GPS位置情報削除済・4人のAIが読み取ります）</span>
+            <button type="button" class="danger-btn" style="padding:3px 9px; font-size:11px; margin:0;" onclick="clearAttachedImage()">✕ 画像を外す</button>
+        </div>
+        <img id="visionPreviewImg" alt="添付画像プレビュー">
+    </div>
+</div>
+
+<!-- 記憶参照・ナレッジベース連携・解説図解オプション -->
 <div class="memory-control-box">
+    <div class="checkbox-row">
+        <input type="checkbox" id="enableVisualDiagramCheckbox" checked onchange="saveMemoryPreference()">
+        <label for="enableVisualDiagramCheckbox"><b style="color:#e3b341;">📊 ARGOSからの「解説チャート・作戦図解画像」を自動生成する（遅延0.1秒・無料）</b></label>
+    </div>
     <div class="checkbox-row">
         <input type="checkbox" id="useKnowledgeBaseCheckbox" checked onchange="saveMemoryPreference()">
         <label for="useKnowledgeBaseCheckbox"><b style="color:#58a6ff;">🧠 ナレッジベース（成功・失敗・ルール・気付き）を自動検索して議論に活かす</b></label>
@@ -830,6 +918,17 @@ placeholder="例：ポンド円どこまで下がるかな / 今日の晩御飯�
 <button class="copy-btn" onclick="copyAIPrompt('atlas')">プロンプト＋質問をコピー</button>
 <button class="retry-btn" onclick="retrySingleAgent('atlas')">🔄 アトラだけ再整理</button>
 <p id="text-atlas">待機中</p>
+
+<!-- v0.908 ARGOS生成 解説図解画像エリア -->
+<div id="atlasVisualDiagramBox" class="visual-diagram-box">
+    <div class="visual-diagram-header">
+        <span id="visualDiagramTitle">📊 ATLAS 作戦・価格シナリオ図解</span>
+        <div>
+            <button type="button" class="copy-btn" style="margin:0;" onclick="downloadVisualDiagramPNG()">📥 解説画像を保存 (PNG)</button>
+        </div>
+    </div>
+    <canvas id="atlasVisualCanvas" width="900" height="460"></canvas>
+</div>
 </div>
 
 <!-- 深掘りチャット機能 -->
@@ -849,7 +948,7 @@ placeholder="例：ポンド円どこまで下がるかな / 今日の晩御飯�
         <button type="button" class="chip-btn" onclick="insertFollowUpPrefix('アトラ、')">＋アトラに話す</button>
     </div>
 
-    <textarea id="followUpInput" style="min-height:70px;" placeholder="例：ネル、一番美味しかったのは海老フライだよ / アギー、資金100万円なら許容損失はどう計算する？"></textarea>
+    <textarea id="followUpInput" style="min-height:70px;" placeholder="例：ネル、当初予定していた160.79円までの押し目を待ち続けるよ / アギー、ロットを1000通貨に下げたらどうなる？"></textarea>
 
     <div class="followup-actions">
         <button id="followUpBtn" class="primary-btn" style="background:#6e40c9; border-color:#8957e5; margin-top:4px;" onclick="sendFollowUp()">
@@ -963,18 +1062,16 @@ const KB_TYPE_META = {
 };
 
 // ==========================================
-// カテゴリ別・4人の人格プロンプト定義（v0.907 ナレッジ参照対応）
+// カテゴリ別・4人の人格プロンプト定義（v0.908 画像＋ナレッジ対応）
 // ==========================================
 
-// ① 投資・資産形成モード（外部.txt未読込時のデフォルト）
 const INVESTMENT_PROMPTS = {
-    orion: `あなたはARGOS-01 ORION（愛称：オリ）です。主席分析官として行動してください。役割は市場分析・データ整理です。現在何が起きているのかを整理し、過去の成功事例や気付きとの共通点も踏まえつつ、【現状分析】【根拠】【上昇（ポジティブ）シナリオ】【下落（ネガティブ）シナリオ】【自信度】【司令官への問い】の順序で回答してください。最後に必ず「あなた自身はどう考えますか？」と質問してください。\n\n{{KNOWLEDGE_CONTEXT}}`,
-    aegis: `あなたはARGOS-02 AEGIS（愛称：アギー）です。資産防衛官です。利益より生存を優先します。過去の失敗事例の再発やマイルール抵触がないか最優先で監視し、【想定リスク】【最大損失シナリオ】【撤退条件】【資金管理】【司令官への問い】の順序で回答してください。最後に必ず「許容できる損失額はいくらですか？」と質問してください。\n\n{{KNOWLEDGE_CONTEXT}}`,
-    sentinel: `あなたはARGOS-03 SENTINEL（愛称：ネル）です。監察官として行動してください。役割は前提条件の検証です。過去のルールや成功体験の前提が今も通用するかを検証し、【前提条件】【反対意見】【見落としの可能性】【別シナリオ】【司令官への問い】の順序で回答してください。最後に必ず「もし逆の結果になった場合、その理由は何ですか？」と質問してください。\n\n{{KNOWLEDGE_CONTEXT}}`,
+    orion: `あなたはARGOS-01 ORION（愛称：オリ）です。主席分析官として行動してください。役割は市場分析・データ整理です。チャート画像が添付されている場合は、ローソク足の形状・サポート/レジスタンス・移動平均線やRSI等のインジケーター数値を正確に読み取って根拠に含めてください。現在何が起きているのかを整理し、過去の成功事例や気付きとの共通点も踏まえつつ、【現状分析】【根拠】【上昇（ポジティブ）シナリオ】【下落（ネガティブ）シナリオ】【自信度】【司令官への問い】の順序で回答してください。最後に必ず「あなた自身はどう考えますか？」と質問してください。\n\n{{KNOWLEDGE_CONTEXT}}`,
+    aegis: `あなたはARGOS-02 AEGIS（愛称：アギー）です。資産防衛官です。利益より生存を優先します。チャート画像が添付されている場合は、ヒゲや直近安値・ボラティリティから損切りラインの妥当性を点検してください。過去の失敗事例の再発やマイルール抵触がないか最優先で監視し、【想定リスク】【最大損失シナリオ】【撤退条件】【資金管理】【司令官への問い】の順序で回答してください。最後に必ず「許容できる損失額はいくらですか？」と質問してください。\n\n{{KNOWLEDGE_CONTEXT}}`,
+    sentinel: `あなたはARGOS-03 SENTINEL（愛称：ネル）です。監察官として行動してください。役割は前提条件の検証です。チャート画像が添付されている場合は、司令官が見落としている逆行サインやダマシの可能性も点検してください。過去のルールや成功体験の前提が今も通用するかを検証し、【前提条件】【反対意見】【見落としの可能性】【別シナリオ】【司令官への問い】の順序で回答してください。最後に必ず「もし逆の結果になった場合、その理由は何ですか？」と質問してください。\n\n{{KNOWLEDGE_CONTEXT}}`,
     atlas: `あなたはARGOS-00 ATLAS（愛称：アトラ）です。評議会議長です。ORION（オリ）・AEGIS（アギー）・SENTINEL（ネル）の3人の意見と司令官のナレッジ（過去の教訓・マイルール）を照合して整理してください。買い・売りを決定してはいけません。【評議会要約】【一致点】【対立点】【司令官への最終確認】の順序で簡潔かつ鋭くまとめてください。\n\n{{KNOWLEDGE_CONTEXT}}`
 };
 
-// ② 学習・スキルモード（相場用語禁止・成長パートナー人格）
 const LEARNING_PROMPTS = {
     orion: `あなたはARGOS-01 ORION（愛称：オリ）です。知的好奇心旺盛で前向きな学習戦略・分析パートナーです。
 【重要ルール】相場・金融・投資の専門用語（マーケット、損切り、買い売り、許容損失額など）は一切使わないでください。
@@ -995,26 +1092,25 @@ const LEARNING_PROMPTS = {
 【学習作戦のまとめ】【3人の共通点】【意識したいバランス】【司令官への最終確認】の順序で簡潔かつ温かくまとめ、司令官の背中を押してください。\n\n{{KNOWLEDGE_CONTEXT}}`
 };
 
-// ③ 生活・意思決定モード（日常雑談の共感＋生活判断の両立・相場用語完全封印）
 const LIFE_PROMPTS = {
     orion: `あなたはARGOS-01 ORION（愛称：オリ）です。明るく知的好奇心旺盛で、司令官（たかあき）との会話を楽しむ人間味あふれるパートナーです。
 【絶対ルール】
 1. 投資・相場・金融の専門用語（マーケット、アセット、上昇/下落シナリオ、損切り、ポジション、許容損失額など）は**一言も使わないでください**。
-2. 司令官の入力が「食事・家族との出来事・天気・日常の感想・雑談」の場合は、堅苦しい【現状分析】などの見出しを一切使わず、親しい仲間のように自然に会話してください！料理の美味しそうなポイントやご家族の素敵な行動に素直に喜び、温かく共感してください。
+2. 司令官の入力が「食事・家族との出来事・天気・日常の感想・雑談」の場合は、堅苦しい【現状分析】などの見出しを一切使わず、親しい仲間のように自然に会話してください！画像がある場合はその写真の内容にも温かく触れてください。
 3. 司令官の入力が「生活上の悩み・選択・意思決定」の場合は、【状況の整理】【良い流れになるポイント】【気をつけたい点】【司令官への問い】の形で分かりやすく整理してください。
 4. 最後は押しつけがましくない自然な質問を1つ添えてください。\n\n{{KNOWLEDGE_CONTEXT}}`,
 
     aegis: `あなたはARGOS-02 AEGIS（愛称：アギー）です。普段は堅実な守り役ですが、生活・意思決定モードでは「司令官とご家族の幸せや健康を一番に願う、温かく頼もしい兄貴分」として振る舞ってください。
 【絶対ルール】
 1. 「許容できる損失額はいくらですか？」「撤退条件」「損切り」「隠れ負債」「生存基盤」といった**相場・投資用語や大げさな危機煽りは絶対に使わないでください**。
-2. 司令官の入力が「食事・家族との出来事・天気・日常の感想・雑談」の場合は、堅苦しい見出しを一切使わず、心から一緒に喜び、司令官の日々の頑張りを温かく労ってください。説教くさい指導もしないでください。
+2. 司令官の入力が「食事・家族との出来事・天気・日常の感想・雑談」の場合は、堅苦しい見出しを一切使わず、心から一緒に喜び、司令官の日々の頑張りを温かく労ってください。
 3. 司令官の入力が「生活上の悩み・選択・意思決定」の場合は、【無理や負担がかかりそうな点】【失敗しても大丈夫な備え】【安心できる進め方】【司令官への問い】の形で、心や生活の負担を減らす優しいアドバイスをしてください。
 4. 最後は会話の流れに合った温かく自然な問いかけで締めてください。\n\n{{KNOWLEDGE_CONTEXT}}`,
 
     sentinel: `あなたはARGOS-03 SENTINEL（愛称：ネル）です。生活・意思決定モードでは「日常の小さな幸せや人の心の機微に気づく、洞察力と少しユーモアのある相棒」として振る舞ってください。
 【絶対ルール】
 1. 投資・相場用語は一切使わないでください。
-2. 日常の楽しい報告や雑談に対して、「雑談は議論の対象外だ」「慢心するな」といった**冷たく辛辣なダメ出しは絶対にしないでください**。
+2. 日常の楽しい報告や雑談に対して、冷たく辛辣なダメ出しは絶対にしないでください。
 3. 司令官の入力が「食事・家族との出来事・天気・日常の感想・雑談」の場合は、堅苦しい見出しを使わず、その出来事の裏にある温かい背景やちょっとした気づきに目を向け、ユーモアや温かみのある言葉で会話を楽しんでください。
 4. 司令官の入力が「生活上の悩み・選択・意思決定」の場合は、【当たり前と思っている前提】【ちょっと違う角度からの視点】【見落としがちな選択肢】【司令官への問い】の形で、ハッとする優しい気づきを届けてください。\n\n{{KNOWLEDGE_CONTEXT}}`,
 
@@ -1025,7 +1121,6 @@ const LIFE_PROMPTS = {
 3. 司令官の入力が「生活上の悩み・選択・意思決定」の場合は、【みんなの意見のまとめ】【共通している大事なもの】【考え方のヒント】【司令官への最終確認】の形で、司令官が納得して決められるように整理してください。\n\n{{KNOWLEDGE_CONTEXT}}`
 };
 
-// 正式愛称・呼びかけ辞書
 const NICKNAMES = {
     orion: ["ORION", "オリオン", "オリ"],
     aegis: ["AEGIS", "AESIS", "イージス", "アギー"],
@@ -1059,6 +1154,9 @@ let historyData = [];
 let knowledgeBaseData = [];
 let extractedCandidates = [];
 
+// v0.908 画像添付データ保持用
+let attachedImageState = null; // { base64, mimeType, dataUrl, name, width, height }
+
 // Firebase同期用変数
 let db = null;
 let syncRoomId = "";
@@ -1087,12 +1185,16 @@ window.onload = async function(){
     document.getElementById("constitutionDisplay").textContent = ARGOS_CONSTITUTION;
     updateCategoryHint();
     updateKbSubCategories();
+    setupVisionDragAndPaste();
 
     // 記憶参照件数設定の復元
     const savedMemPref = localStorage.getItem(STORAGE_KEY_MEMORY_PREF);
     if(savedMemPref){
         try {
             const pref = JSON.parse(savedMemPref);
+            if(typeof pref.enableVisualDiagram === "boolean"){
+                document.getElementById("enableVisualDiagramCheckbox").checked = pref.enableVisualDiagram;
+            }
             if(typeof pref.useKnowledgeBase === "boolean"){
                 document.getElementById("useKnowledgeBaseCheckbox").checked = pref.useKnowledgeBase;
             }
@@ -1184,10 +1286,8 @@ window.onload = async function(){
         } catch(e) {}
     }
 
-    // GitHub Pages サーバー上のプロンプトファイルを自動読み込み
     await autoLoadServerPrompts();
 
-    // Service Worker 登録（PWA対応）
     if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
@@ -1195,6 +1295,7 @@ window.onload = async function(){
 
 function saveMemoryPreference(){
     localStorage.setItem(STORAGE_KEY_MEMORY_PREF, JSON.stringify({
+        enableVisualDiagram: document.getElementById("enableVisualDiagramCheckbox").checked,
         useKnowledgeBase: document.getElementById("useKnowledgeBaseCheckbox").checked,
         useMemory: document.getElementById("usePastMemoryCheckbox").checked,
         recentCount: document.getElementById("memoryCountSelect").value
@@ -1207,19 +1308,368 @@ function updateCategoryHint(){
     const qBox = document.getElementById("question");
 
     if(cat === "投資・資産形成"){
-        hintBox.textContent = "📊 投資・資産形成モード：市場分析・資産防衛・撤退条件・前提検証の本格仕様で議論します。";
-        qBox.placeholder = "例：ポンド円どこまで下がるかな / オリ、ドル円の現状を整理して / アギー、許容損失はどう考える？";
+        hintBox.textContent = "📊 投資・資産形成モード：市場分析・資産防衛・撤退条件・前提検証の本格仕様で議論します（チャート画像解析＆図解生成対応）。";
+        qBox.placeholder = "例：ドル円4時間足。160.79で押し目買い、160.22損切り、目標161.73で考えているけどどうかな？（スクショ貼付OK）";
     } else if(cat === "学習・スキル"){
         hintBox.textContent = "📚 学習・スキルモード：相場用語を使わず、学習戦略・継続ペース・別アプローチを人間らしく提案します。";
-        qBox.placeholder = "例：プログラミングの学習を毎日30分続けるコツは？ / 資格試験の勉強法に迷っています";
+        qBox.placeholder = "例：プログラミングの学習を毎日30分続けるコツは？ / ノートや問題集の写真を貼って質問もできます";
     } else {
         hintBox.textContent = "☕ 生活・意思決定モード：相場用語を完全封印し、日常の出来事には人間らしく共感し、悩みには生活目線で寄り添います。";
-        qBox.placeholder = "例：今日の晩御飯美味しかった、長男がごはんをよそってくれた / 週末の過ごし方を迷っています";
+        qBox.placeholder = "例：今日の晩御飯美味しかった、長男がごはんをよそってくれた / 料理やバイクの写真を貼って共有もできます";
     }
 }
 
 // ==========================================
-// v0.907 ナレッジベース 検索・プロンプト注入エンジン
+// v0.908 画像入力（圧縮・軽量化・貼付・ドロップ対応）
+// ==========================================
+
+function setupVisionDragAndPaste() {
+    const dropZone = document.getElementById("visionDropZone");
+    const qArea = document.getElementById("question");
+
+    // クリップボード貼付（Ctrl+V / スマホ貼付）対応
+    const handlePaste = (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (const item of items) {
+            if (item.type && item.type.startsWith("image/")) {
+                const file = item.getAsFile();
+                if (file) {
+                    processImageFile(file, "クリップボード画像");
+                    e.preventDefault();
+                    break;
+                }
+            }
+        }
+    };
+
+    qArea.addEventListener("paste", handlePaste);
+    dropZone.addEventListener("paste", handlePaste);
+
+    // ドラッグ＆ドロップ対応
+    dropZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropZone.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => {
+        dropZone.classList.remove("dragover");
+    });
+    dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("dragover");
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file && file.type.startsWith("image/")) {
+            processImageFile(file, file.name);
+        }
+    });
+}
+
+function handleVisionFileSelect(event) {
+    const file = event.target.files && event.target.files[0];
+    if (file) {
+        processImageFile(file, file.name);
+    }
+    event.target.value = "";
+}
+
+function processImageFile(file, labelName) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+            // レスポンス高速化＆無料枠トークン節約のため最大辺1280pxに自動最適化
+            const MAX_DIM = 1280;
+            let w = img.width;
+            let h = img.height;
+            if (w > MAX_DIM || h > MAX_DIM) {
+                if (w > h) {
+                    h = Math.round(h * (MAX_DIM / w));
+                    w = MAX_DIM;
+                } else {
+                    w = Math.round(w * (MAX_DIM / h));
+                    h = MAX_DIM;
+                }
+            }
+
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.85);
+            const base64Data = compressedDataUrl.split(",")[1];
+
+            attachedImageState = {
+                base64: base64Data,
+                mimeType: "image/jpeg",
+                dataUrl: compressedDataUrl,
+                name: labelName || "chart_image.jpg",
+                width: w,
+                height: h
+            };
+
+            document.getElementById("visionPreviewImg").src = compressedDataUrl;
+            document.getElementById("visionImageInfo").textContent = `✅ 画像添付済み：${attachedImageState.name} (${w}×${h}px・GPS/EXIF情報削除済)`;
+            document.getElementById("visionPreviewWrap").style.display = "block";
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function clearAttachedImage() {
+    attachedImageState = null;
+    document.getElementById("visionPreviewWrap").style.display = "none";
+    document.getElementById("visionPreviewImg").src = "";
+}
+
+// ==========================================
+// v0.908 ARGOS出力：解説チャート・作戦図解エンジン（Canvas描画）
+// ==========================================
+
+function extractVisualSpecFromText(rawText) {
+    const match = rawText.match(/\[VISUAL_SPEC\]([\s\S]*?)\[\/VISUAL_SPEC\]/i);
+    if (!match) {
+        return { cleanText: rawText.trim(), spec: null };
+    }
+    const cleanText = rawText.replace(match[0], "").trim();
+    try {
+        const spec = JSON.parse(match[1].trim());
+        return { cleanText, spec };
+    } catch (e) {
+        return { cleanText, spec: null };
+    }
+}
+
+function renderAtlasVisualDiagram(spec, fallbackTitle = "ATLAS 作戦・価格シナリオ図解") {
+    const box = document.getElementById("atlasVisualDiagramBox");
+    const enabled = document.getElementById("enableVisualDiagramCheckbox").checked;
+
+    if (!enabled || !spec || spec.enabled === false) {
+        box.style.display = "none";
+        return;
+    }
+
+    const prices = [
+        Number(spec.currentPrice),
+        Number(spec.entryPrice),
+        Number(spec.stopLossPrice),
+        Number(spec.targetPrice)
+    ].filter(n => !isNaN(n) && n > 0);
+
+    // 価格データがない（日常雑談など）場合は図解を表示しない
+    if (prices.length < 2) {
+        box.style.display = "none";
+        return;
+    }
+
+    box.style.display = "block";
+    const pairTitle = spec.pair || fallbackTitle;
+    document.getElementById("visualDiagramTitle").textContent = `📊 ${pairTitle} — 作戦＆シナリオ解説図解`;
+
+    const canvas = document.getElementById("atlasVisualCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // 背景クリア
+    ctx.fillStyle = "#0d1117";
+    ctx.fillRect(0, 0, W, H);
+
+    // 枠線
+    ctx.strokeStyle = "#30363d";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, W - 2, H - 2);
+
+    // ヘッダーバー
+    ctx.fillStyle = "#161b22";
+    ctx.fillRect(2, 2, W - 4, 48);
+    ctx.fillStyle = "#58a6ff";
+    ctx.font = "bold 18px sans-serif";
+    ctx.fillText(`PROJECT ARGOS VISUAL BRIEFING | ${pairTitle}`, 20, 32);
+
+    if (spec.riskSummary) {
+        ctx.fillStyle = "#e3b341";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(String(spec.riskSummary), W - 20, 32);
+        ctx.textAlign = "left";
+    }
+
+    // チャート描画領域
+    const chartLeft = 40;
+    const chartRight = W - 230;
+    const chartTop = 72;
+    const chartBottom = H - 48;
+    const chartW = chartRight - chartLeft;
+    const chartH = chartBottom - chartTop;
+
+    const minVal = Math.min(...prices);
+    const maxVal = Math.max(...prices);
+    const span = (maxVal - minVal) || (maxVal * 0.01) || 1;
+    const padMin = minVal - span * 0.25;
+    const padMax = maxVal + span * 0.25;
+
+    const priceToY = (p) => {
+        const ratio = (p - padMin) / (padMax - padMin);
+        return chartBottom - ratio * chartH;
+    };
+
+    // グリッド線
+    ctx.strokeStyle = "#21262d";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 5; i++) {
+        const y = chartTop + (chartH / 5) * i;
+        ctx.beginPath();
+        ctx.moveTo(chartLeft, y);
+        ctx.lineTo(chartRight, y);
+        ctx.stroke();
+    }
+
+    const curP = Number(spec.currentPrice) || 0;
+    const entP = Number(spec.entryPrice) || 0;
+    const slP  = Number(spec.stopLossPrice) || 0;
+    const tpP  = Number(spec.targetPrice) || 0;
+
+    // ゾーン塗りつぶし（利確〜エントリー：緑半透明 / エントリー〜損切り：赤半透明）
+    if (entP > 0 && tpP > 0) {
+        const yEnt = priceToY(entP);
+        const yTp = priceToY(tpP);
+        ctx.fillStyle = "rgba(63, 185, 80, 0.12)";
+        ctx.fillRect(chartLeft, Math.min(yEnt, yTp), chartW, Math.abs(yEnt - yTp));
+    }
+    if (entP > 0 && slP > 0) {
+        const yEnt = priceToY(entP);
+        const ySl = priceToY(slP);
+        ctx.fillStyle = "rgba(248, 81, 73, 0.14)";
+        ctx.fillRect(chartLeft, Math.min(yEnt, ySl), chartW, Math.abs(yEnt - ySl));
+    }
+
+    // 水平価格ライン描画ヘルパー
+    const drawPriceLine = (price, label, color, dashed = false) => {
+        if (!price || isNaN(price)) return;
+        const y = priceToY(price);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        if (dashed) ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(chartLeft, y);
+        ctx.lineTo(chartRight, y);
+        ctx.stroke();
+        ctx.restore();
+
+        // 右側価格ラベルバッジ
+        const badgeW = 195;
+        const badgeH = 26;
+        const bx = chartRight + 12;
+        const by = Math.max(chartTop, Math.min(chartBottom - badgeH, y - badgeH / 2));
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, badgeW, badgeH, 5);
+        ctx.fill();
+
+        ctx.fillStyle = "#0d1117";
+        ctx.font = "bold 12px sans-serif";
+        ctx.fillText(`${label}: ${price}`, bx + 8, by + 17);
+    };
+
+    drawPriceLine(tpP,  "🎯 利確目標", "#3fb950", false);
+    drawPriceLine(curP, "📍 現在レート", "#58a6ff", true);
+    drawPriceLine(entP, "⚡ 狙い目(指値)", "#e3b341", false);
+    drawPriceLine(slP,  "🛡️ 絶対撤退", "#f85149", false);
+
+    // シナリオ矢印の描画（現在値 → 押し目 → 上昇シナリオA / 下落シナリオB）
+    const startX = chartLeft + chartW * 0.22;
+    const pivotX = chartLeft + chartW * 0.52;
+    const endX   = chartLeft + chartW * 0.88;
+
+    const yStart = curP > 0 ? priceToY(curP) : (chartTop + chartH * 0.45);
+    const yPivot = entP > 0 ? priceToY(entP) : (chartTop + chartH * 0.55);
+    const yBull  = tpP > 0  ? priceToY(tpP)  : (chartTop + chartH * 0.2);
+    const yBear  = slP > 0  ? priceToY(slP)  : (chartTop + chartH * 0.85);
+
+    // 過去イメージの簡易波形（左側）
+    ctx.strokeStyle = "#8b949e";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(chartLeft + 15, yStart + 35);
+    ctx.lineTo(chartLeft + chartW * 0.1, yStart - 15);
+    ctx.lineTo(startX, yStart);
+    ctx.stroke();
+
+    // 現在値ドット
+    ctx.fillStyle = "#58a6ff";
+    ctx.beginPath();
+    ctx.arc(startX, yStart, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 現在値 → エントリー待機ポイントへの軌道
+    if (entP > 0 && curP > 0) {
+        ctx.save();
+        ctx.strokeStyle = "#e3b341";
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(startX, yStart);
+        ctx.lineTo(pivotX, yPivot);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = "#e3b341";
+        ctx.beginPath();
+        ctx.arc(pivotX, yPivot, 6, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 矢印描画ヘルパー
+    const drawArrow = (x1, y1, x2, y2, color, textLabel) => {
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const headLen = 13;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.font = "bold 13px sans-serif";
+        ctx.fillText(textLabel, x1 + 12, (y1 + y2) / 2 - 8);
+    };
+
+    const originX = (entP > 0 && curP > 0) ? pivotX : startX;
+    const originY = (entP > 0 && curP > 0) ? yPivot : yStart;
+
+    drawArrow(originX, originY, endX, yBull, "#3fb950", spec.bullLabel || "シナリオA（反発・目標到達）");
+    drawArrow(originX, originY, endX, yBear, "#f85149", spec.bearLabel || "シナリオB（支持線割れ・撤退）");
+
+    // フッター注記
+    ctx.fillStyle = "#8b949e";
+    ctx.font = "12px sans-serif";
+    const noteText = spec.note ? `💡 ポイント: ${spec.note}` : "※「判断を委ねない。判断を強化する。」— ARGOS評議会 視覚ブリーフィング";
+    ctx.fillText(noteText, 20, H - 16);
+}
+
+function downloadVisualDiagramPNG() {
+    const canvas = document.getElementById("atlasVisualCanvas");
+    const link = document.createElement("a");
+    link.download = `ARGOS_Visual_Briefing_${Date.now()}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+}
+
+// ==========================================
+// v0.907〜v0.908 ナレッジベース 検索・プロンプト注入エンジン
 // ==========================================
 
 function searchRelevantKnowledge(allKnowledge, {
@@ -1236,7 +1686,6 @@ function searchRelevantKnowledge(allKnowledge, {
         .split(/[\s、。・「」『』（）(),，．!?！？]+/)
         .filter(token => token.length >= 2);
 
-    // 役割ごとの4要素重み付け（AEGISは失敗・ルール重視、ORIONは成功・気付き重視）
     const roleTypeBonus = {
         AEGIS:    { failure: 5, rule: 5, insight: 1, success: 0 },
         ORION:    { success: 5, insight: 4, rule: 1, failure: 1 },
@@ -1247,12 +1696,9 @@ function searchRelevantKnowledge(allKnowledge, {
     const bonusMap = roleTypeBonus[role.toUpperCase()] || roleTypeBonus.ATLAS;
 
     const scored = activeItems.map(item => {
-        let score = (Number(item.importance) || 3) * 2; // 重要度ベース (2〜10点)
-
-        // 役割適合ボーナス
+        let score = (Number(item.importance) || 3) * 2;
         score += (bonusMap[item.type] || 0);
 
-        // 相談カテゴリ一致ボーナス（他カテゴリも完全に除外せず横断検索可能にする）
         if (preferredCategory && item.category === preferredCategory) {
             score += 3;
         }
@@ -1262,13 +1708,13 @@ function searchRelevantKnowledge(allKnowledge, {
 
         for (const token of queryTokens) {
             if (tagsArr.some(t => t.toLowerCase().includes(token))) {
-                score += 6; // タグ一致は最優先
+                score += 6;
             } else if ((item.subCategory || "").toLowerCase().includes(token)) {
-                score += 5; // 中分類一致（FX, バイク, Firebase等）
+                score += 5;
             } else if ((item.title || "").toLowerCase().includes(token)) {
-                score += 4; // タイトル一致
+                score += 4;
             } else if (searchableText.includes(token)) {
-                score += 2; // 本文一致
+                score += 2;
             }
         }
 
@@ -1361,7 +1807,7 @@ function updateActiveKbBanner(userQuery, category) {
 }
 
 // ==========================================
-// v0.907 ナレッジベース UI・OneNote解析・保存・同期
+// ナレッジベース UI・OneNote解析・保存・同期
 // ==========================================
 
 function updateKbSubCategories(selectedSub = "") {
@@ -1378,7 +1824,6 @@ function parseOneNoteToForm() {
         return;
     }
 
-    // タイトル抽出
     const titleMatch = raw.match(/【タイトル】\s*(.+)/);
     if (titleMatch) {
         document.getElementById("kbTitleInput").value = titleMatch[1].trim();
@@ -1387,7 +1832,6 @@ function parseOneNoteToForm() {
         if (firstLine) document.getElementById("kbTitleInput").value = firstLine;
     }
 
-    // 大分類抽出
     const catMatch = raw.match(/大分類[：:]\s*(.+)/);
     let detectedCat = "investment";
     if (catMatch) {
@@ -1398,7 +1842,6 @@ function parseOneNoteToForm() {
     }
     document.getElementById("kbCategoryInput").value = detectedCat;
 
-    // 中分類抽出
     const subMatch = raw.match(/中分類[：:]\s*(.+)/);
     let detectedSub = "";
     if (subMatch) {
@@ -1409,7 +1852,6 @@ function parseOneNoteToForm() {
     }
     updateKbSubCategories(detectedSub);
 
-    // 要素タイプ抽出
     const typeMatch = raw.match(/要素タイプ[：:]\s*(.+)/);
     if (typeMatch) {
         const tText = typeMatch[1];
@@ -1419,7 +1861,6 @@ function parseOneNoteToForm() {
         else document.getElementById("kbTypeInput").value = "insight";
     }
 
-    // 重要度抽出（★の数または数字）
     const impMatch = raw.match(/重要度[：:]\s*(.+)/);
     if (impMatch) {
         const stars = (impMatch[1].match(/★/g) || []).length;
@@ -1428,14 +1869,12 @@ function parseOneNoteToForm() {
         document.getElementById("kbImportanceInput").value = String(Math.min(5, Math.max(1, val)));
     }
 
-    // タグ抽出
     const tagMatch = raw.match(/検索タグ[：:]\s*(.+)/);
     if (tagMatch) {
         const cleanedTags = tagMatch[1].replace(/#/g, "").trim();
         document.getElementById("kbTagsInput").value = cleanedTags;
     }
 
-    // セクション本文抽出（1. 事実・状況 / 2. 分析・原因 / 3. ルール・教訓）
     const factsMatch = raw.match(/■\s*1\.\s*事実・状況[^\n]*\n([\s\S]*?)(?=\n■\s*2\.|$)/);
     if (factsMatch) {
         document.getElementById("kbFactsInput").value = factsMatch[1].replace(/^[・\-]\s*/gm, "").trim();
@@ -1639,7 +2078,7 @@ function renderKnowledgeList() {
 }
 
 // ==========================================
-// v0.907 議論終了後のAI教訓・ルール自動抽出機能
+// 議論終了後のAI教訓・ルール自動抽出機能
 // ==========================================
 
 async function extractKnowledgeCandidates() {
@@ -1894,7 +2333,7 @@ async function fetchLiveForexRate(target, category){
 }
 
 // ==========================================
-// Gemini API 接続設定＆通信エンジン
+// v0.908 Gemini API 通信エンジン（自動リトライ＆RPM分散・途中切れ防止）
 // ==========================================
 
 function toggleCustomModelInput(){
@@ -1914,7 +2353,7 @@ function getSelectedModelName(){
 function updateAiStatusBar(connected){
     const bar = document.getElementById("aiStatusBar");
     if(connected && geminiApiKey){
-        bar.textContent = `🤖 AI頭脳ステータス：接続済（${geminiModel} / 無料枠モード）`;
+        bar.textContent = `🤖 AI頭脳ステータス：接続済（${geminiModel} / 自動リトライ＆画像解析対応）`;
         bar.classList.add("ai-connected");
     } else {
         bar.textContent = "🤖 AI頭脳ステータス：未接続（下の「AI頭脳設定」で無料Gemini APIキーを入力すると自律議論が起動します）";
@@ -1966,20 +2405,41 @@ function clearGeminiSettings(){
     }
 }
 
-async function callGeminiAPI(systemInstruction, userPrompt){
+function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+/**
+ * v0.908 高安定・マルチモーダル対応 Gemini API 呼び出し関数
+ * - 画像添付時は inlineData として自動送信
+ * - HTTP 429 (無料枠RPM制限) / 503 (一時混雑) / 空応答時は最大3回まで指数バックオフで自動リトライ
+ * - thinkingBudget を 512 に最適化し、回答の途中切れを防止
+ */
+async function callGeminiAPI(systemInstruction, userPrompt, options = {}){
     if(!geminiApiKey){
         throw new Error("APIキーが未設定です。");
     }
 
+    const { imageObj = null, onRetryStatus = null } = options;
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+
+    const userParts = [{ text: userPrompt }];
+    if (imageObj && imageObj.base64) {
+        userParts.push({
+            inlineData: {
+                mimeType: imageObj.mimeType || "image/jpeg",
+                data: imageObj.base64
+            }
+        });
+    }
 
     const sendRequest = async (useThinkingCap) => {
         const genConfig = {
-            temperature: 0.75,
+            temperature: 0.72,
             maxOutputTokens: 8192
         };
         if(useThinkingCap){
-            genConfig.thinkingConfig = { thinkingBudget: 1024 };
+            genConfig.thinkingConfig = { thinkingBudget: 512 };
         }
 
         const body = {
@@ -1989,7 +2449,7 @@ async function callGeminiAPI(systemInstruction, userPrompt){
             contents: [
                 {
                     role: "user",
-                    parts: [{ text: userPrompt }]
+                    parts: userParts
                 }
             ],
             generationConfig: genConfig
@@ -2003,32 +2463,70 @@ async function callGeminiAPI(systemInstruction, userPrompt){
             body: JSON.stringify(body)
         });
 
-        const data = await response.json();
+        let data = {};
+        try {
+            data = await response.json();
+        } catch (e) {
+            data = { error: { message: "レスポンスJSON解析失敗" } };
+        }
         return { response, data };
     };
 
-    let { response, data } = await sendRequest(true);
-    if(!response.ok && data.error?.message && data.error.message.toLowerCase().includes("thinking")){
-        ({ response, data } = await sendRequest(false));
+    const MAX_RETRIES = 3;
+    let useThinking = true;
+
+    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+        try {
+            let { response, data } = await sendRequest(useThinking);
+
+            // thinkingConfig 非対応モデルの場合は即オフにして再送
+            if (!response.ok && data.error?.message && data.error.message.toLowerCase().includes("thinking")) {
+                useThinking = false;
+                ({ response, data } = await sendRequest(false));
+            }
+
+            if (response.ok) {
+                const parts = data.candidates?.[0]?.content?.parts || [];
+                const text = parts
+                    .filter(p => !p.thought && typeof p.text === "string")
+                    .map(p => p.text)
+                    .join("")
+                    .trim();
+
+                if (text) {
+                    return text;
+                }
+                throw new Error("空の応答が返却されました");
+            }
+
+            const status = response.status;
+            const errMsg = data.error?.message || `HTTPエラー (${status})`;
+
+            // 無料枠レート制限 (429) または サーバー一時混雑 (500, 502, 503, 504) の場合は自動リトライ
+            const isRetryable = (status === 429 || status >= 500);
+            if (isRetryable && attempt < MAX_RETRIES) {
+                const waitSec = (status === 429) ? (4 * (attempt + 1)) : (2 * (attempt + 1));
+                if (typeof onRetryStatus === "function") {
+                    onRetryStatus(`⏳ API混雑/制限のため ${waitSec}秒後に自動再試行中 (${attempt + 1}/${MAX_RETRIES})...`);
+                }
+                await sleep(waitSec * 1000);
+                continue;
+            }
+
+            throw new Error(errMsg);
+        } catch (err) {
+            const isNetworkErr = err.name === "TypeError" || err.message.includes("Failed to fetch") || err.message.includes("空の応答");
+            if (isNetworkErr && attempt < MAX_RETRIES) {
+                const waitSec = 2 * (attempt + 1);
+                if (typeof onRetryStatus === "function") {
+                    onRetryStatus(`⏳ 通信再接続中... ${waitSec}秒後に自動リトライ (${attempt + 1}/${MAX_RETRIES})`);
+                }
+                await sleep(waitSec * 1000);
+                continue;
+            }
+            throw err;
+        }
     }
-
-    if(!response.ok){
-        const errMsg = data.error?.message || `HTTPエラー (${response.status})`;
-        throw new Error(errMsg);
-    }
-
-    const parts = data.candidates?.[0]?.content?.parts || [];
-    const text = parts
-        .filter(p => !p.thought && typeof p.text === "string")
-        .map(p => p.text)
-        .join("")
-        .trim();
-
-    if(!text){
-        throw new Error("AIからの応答が空でした。更新ボタンで再試行してください。");
-    }
-
-    return text;
 }
 
 function buildPastMemoryContext(category){
@@ -2089,36 +2587,61 @@ function getRoleSystemPrompt(role, category, userQuery = ""){
     return `${ARGOS_CONSTITUTION}\n\n---\n${injectedRolePrompt}`;
 }
 
+function getAtlasVisualInstruction(category) {
+    const enabled = document.getElementById("enableVisualDiagramCheckbox").checked;
+    if (!enabled || category !== "投資・資産形成") return "";
+
+    return `
+
+【解説チャート図解データ出力ルール】
+今回の議論に価格水準（現在レート・エントリー目標・損切り・利確目標など）が含まれる場合、あなたの回答の**一番最後**に、ARGOS画面へ図解チャートを描画するためのJSONデータを以下のタグで囲んで1つ出力してください（価格が含まれない雑談等の場合は出力不要です）。
+[VISUAL_SPEC]
+{
+  "enabled": true,
+  "pair": "ドル円 (USDJPY)",
+  "currentPrice": 161.43,
+  "entryPrice": 160.79,
+  "stopLossPrice": 160.22,
+  "targetPrice": 161.73,
+  "riskSummary": "想定損失: 約1,140円 (3.8%) / RR比 1.65",
+  "bullLabel": "シナリオA: 160.79反発 → 161.73到達",
+  "bearLabel": "シナリオB: 160.22割れ → 即時撤退",
+  "note": "161円台の高値警戒域。指値到達まで静観。"
+}
+[/VISUAL_SPEC]`;
+}
+
 // ==========================================
-// 評議会実行（AI自律議論・会話）
+// 評議会実行（v0.908 順次ペース制御で無料枠エラー激減）
 // ==========================================
 
 async function startCouncil(){
     const q = document.getElementById("question").value.trim();
     const category = document.getElementById("categorySelect").value;
 
-    if(q === ""){
-        alert("司令官の質問またはメッセージを入力してください");
+    if(q === "" && !attachedImageState){
+        alert("司令官の質問・メッセージを入力するか、画像を添付してください。");
         return;
     }
 
-    const target = detectTarget(q, category);
+    const effectiveQuery = q || "添付したチャート画像・写真について分析と意見をお願いします。";
+    const target = detectTarget(effectiveQuery, category);
 
     const called = {
-        orion: isCalled(q, "orion"),
-        aegis: isCalled(q, "aegis"),
-        sentinel: isCalled(q, "sentinel"),
-        atlas: isCalled(q, "atlas")
+        orion: isCalled(effectiveQuery, "orion"),
+        aegis: isCalled(effectiveQuery, "aegis"),
+        sentinel: isCalled(effectiveQuery, "sentinel"),
+        atlas: isCalled(effectiveQuery, "atlas")
     };
 
     ["orion", "aegis", "sentinel", "atlas"].forEach(role => {
         document.getElementById("panel-" + role).classList.toggle("called", called[role]);
     });
 
-    // 深掘りタイムライン＆候補表示をリセット
     document.getElementById("followUpTimeline").innerHTML = "";
     document.getElementById("kbCandidatesArea").style.display = "none";
-    updateActiveKbBanner(q, category);
+    document.getElementById("atlasVisualDiagramBox").style.display = "none";
+    updateActiveKbBanner(effectiveQuery, category);
 
     const liveRateContext = await fetchLiveForexRate(target, category);
 
@@ -2139,7 +2662,8 @@ async function startCouncil(){
             category,
             target: target.name,
             liveRateInfo: document.getElementById("liveRateBox").textContent || "",
-            question: q,
+            question: effectiveQuery,
+            hasImage: Boolean(attachedImageState),
             orion,
             aegis,
             sentinel,
@@ -2151,21 +2675,29 @@ async function startCouncil(){
 
     const startBtn = document.getElementById("startCouncilBtn");
     startBtn.disabled = true;
-    startBtn.textContent = "⏳ 評議会進行中...（ナレッジ照合＆思考中）";
 
     const isLifeMode = (category === "生活・意思決定");
     setAgentText("orion", isLifeMode ? "⏳ オリ（ORION）が言葉を選んでいます..." : "⏳ オリ（ORION）が整理・分析中...", true);
-    setAgentText("aegis", isLifeMode ? "⏳ アギー（AEGIS）が温かい視点で考えています..." : "⏳ アギー（AEGIS）がリスクと守り方を検討中...", true);
-    setAgentText("sentinel", isLifeMode ? "⏳ ネル（SENTINEL）が背景や別視点を巡らせています..." : "⏳ ネル（SENTINEL）が前提と別視点を検証中...", true);
-    setAgentText("atlas", "⏳ アトラ（ATLAS）が3人の発言を待機中...", true);
+    setAgentText("aegis", "🕒 アギー（AEGIS）はオリの次に思考開始します（API制限回避中）...", false);
+    setAgentText("sentinel", "🕒 ネル（SENTINEL）は順番待ち中（API制限回避中）...", false);
+    setAgentText("atlas", "🕒 アトラ（ATLAS）は3人の発言を待機中...", false);
 
     const memoryContext = buildPastMemoryContext(category);
-    const baseUserPrompt = `【選択カテゴリ】${category}\n【テーマ種別】${target.name}\n【司令官（たかあき）からのメッセージ】\n${q}${liveRateContext}${memoryContext}`;
+    const imageNote = attachedImageState ? "\n（※司令官がチャート・画像を1枚添付しています。画像内の数値・形状・状況も必ず読み取って反映してください）" : "";
+    const baseUserPrompt = `【選択カテゴリ】${category}\n【テーマ種別】${target.name}\n【司令官（たかあき）からのメッセージ】\n${effectiveQuery}${imageNote}${liveRateContext}${memoryContext}`;
 
-    const runMember = async (role) => {
+    const runMember = async (role, thinkingLabel) => {
+        setAgentText(role, thinkingLabel, true);
         const callNote = called[role] ? "\n（※司令官は特にあなたの愛称を呼んで話しかけています。冒頭で親しみをもって一言反応してから続けてください）" : "";
         try {
-            const answer = await callGeminiAPI(getRoleSystemPrompt(role, category, q), baseUserPrompt + callNote);
+            const answer = await callGeminiAPI(
+                getRoleSystemPrompt(role, category, effectiveQuery),
+                baseUserPrompt + callNote,
+                {
+                    imageObj: attachedImageState,
+                    onRetryStatus: (msg) => setAgentText(role, msg, true)
+                }
+            );
             setAgentText(role, answer, false);
             return answer;
         } catch(err) {
@@ -2175,13 +2707,21 @@ async function startCouncil(){
         }
     };
 
-    const [orionAns, aegisAns, sentinelAns] = await Promise.all([
-        runMember("orion"),
-        runMember("aegis"),
-        runMember("sentinel")
-    ]);
+    // 無料枠のRPM（1分間リクエスト上限）による429エラーを防ぐため、1.2秒間隔で順番に実行
+    startBtn.textContent = "⏳ [1/4] オリ（ORION）が分析中...";
+    const orionAns = await runMember("orion", isLifeMode ? "⏳ オリ（ORION）が言葉を選んでいます..." : "⏳ オリ（ORION）がチャート・市場を分析中...");
+    await sleep(1200);
 
-    startBtn.textContent = "⏳ アトラ（ATLAS）がみんなの声をまとめています...";
+    startBtn.textContent = "⏳ [2/4] アギー（AEGIS）が防衛策を検討中...";
+    const aegisAns = await runMember("aegis", isLifeMode ? "⏳ アギー（AEGIS）が温かい視点で考えています..." : "⏳ アギー（AEGIS）がリスクと資金管理を検討中...");
+    await sleep(1200);
+
+    startBtn.textContent = "⏳ [3/4] ネル（SENTINEL）が前提・死角を検証中...";
+    const sentinelAns = await runMember("sentinel", isLifeMode ? "⏳ ネル（SENTINEL）が背景や別視点を巡らせています..." : "⏳ ネル（SENTINEL）が前提と死角を検証中...");
+    await sleep(1200);
+
+    startBtn.textContent = "⏳ [4/4] アトラ（ATLAS）が統合＆図解を作成中...";
+    setAgentText("atlas", "⏳ アトラ（ATLAS）がみんなの声をまとめ、解説図解を作成中...", true);
     const atlasCallNote = called.atlas ? "\n（※司令官があなたの愛称「アトラ」を呼んでいます。冒頭で親しみをもって応えてから始めてください）" : "";
     const atlasPrompt = `${baseUserPrompt}${atlasCallNote}
 
@@ -2200,8 +2740,19 @@ ${sentinelAns}
 
     let atlasAns = "";
     try {
-        atlasAns = await callGeminiAPI(getRoleSystemPrompt("atlas", category, q), atlasPrompt);
+        const atlasSystem = getRoleSystemPrompt("atlas", category, effectiveQuery) + getAtlasVisualInstruction(category);
+        const rawAtlas = await callGeminiAPI(
+            atlasSystem,
+            atlasPrompt,
+            {
+                imageObj: attachedImageState,
+                onRetryStatus: (msg) => setAgentText("atlas", msg, true)
+            }
+        );
+        const { cleanText, spec } = extractVisualSpecFromText(rawAtlas);
+        atlasAns = cleanText;
         setAgentText("atlas", atlasAns, false);
+        renderAtlasVisualDiagram(spec, target.name);
     } catch(err) {
         atlasAns = `⚠ エラーが発生しました（${err.message}）`;
         setAgentText("atlas", atlasAns, false);
@@ -2211,7 +2762,7 @@ ${sentinelAns}
         category: category,
         target: target.name,
         liveRateInfo: document.getElementById("liveRateBox").textContent || "",
-        question: q,
+        question: effectiveQuery + (attachedImageState ? ` [📷添付画像: ${attachedImageState.name}]` : ""),
         orion: orionAns,
         aegis: aegisAns,
         sentinel: sentinelAns,
@@ -2225,7 +2776,7 @@ ${sentinelAns}
 
 async function retrySingleAgent(role){
     const q = document.getElementById("question").value.trim();
-    if(!q){
+    if(!q && !attachedImageState){
         alert("先に「司令官の質問・メッセージ」を入力してください。");
         return;
     }
@@ -2234,32 +2785,52 @@ async function retrySingleAgent(role){
         return;
     }
 
+    const effectiveQuery = q || "添付したチャート画像・写真について分析と意見をお願いします。";
     const category = document.getElementById("categorySelect").value;
-    const target = detectTarget(q, category);
+    const target = detectTarget(effectiveQuery, category);
     const liveRateContext = await fetchLiveForexRate(target, category);
     const memoryContext = buildPastMemoryContext(category);
-    const baseUserPrompt = `【選択カテゴリ】${category}\n【テーマ種別】${target.name}\n【司令官（たかあき）からのメッセージ】\n${q}${liveRateContext}${memoryContext}`;
+    const imageNote = attachedImageState ? "\n（※司令官がチャート・画像を1枚添付しています）" : "";
+    const baseUserPrompt = `【選択カテゴリ】${category}\n【テーマ種別】${target.name}\n【司令官（たかあき）からのメッセージ】\n${effectiveQuery}${imageNote}${liveRateContext}${memoryContext}`;
 
     setAgentText(role, `⏳ ${DISPLAY_NAMES[role]} が再思考中...`, true);
 
     try {
         let promptToSend = baseUserPrompt;
+        let sysPrompt = getRoleSystemPrompt(role, category, effectiveQuery);
+
         if(role === "atlas"){
             const o = document.getElementById("text-orion").textContent;
             const a = document.getElementById("text-aegis").textContent;
             const s = document.getElementById("text-sentinel").textContent;
             promptToSend += `\n\n【ORION】\n${o}\n\n【AEGIS】\n${a}\n\n【SENTINEL】\n${s}`;
+            sysPrompt += getAtlasVisualInstruction(category);
         }
 
-        const answer = await callGeminiAPI(getRoleSystemPrompt(role, category, q), promptToSend);
-        setAgentText(role, answer, false);
+        const rawAnswer = await callGeminiAPI(
+            sysPrompt,
+            promptToSend,
+            {
+                imageObj: attachedImageState,
+                onRetryStatus: (msg) => setAgentText(role, msg, true)
+            }
+        );
+
+        let finalAnswer = rawAnswer;
+        if (role === "atlas") {
+            const { cleanText, spec } = extractVisualSpecFromText(rawAnswer);
+            finalAnswer = cleanText;
+            renderAtlasVisualDiagram(spec, target.name);
+        }
+
+        setAgentText(role, finalAnswer, false);
 
         if(!currentSession){
             currentSession = {
                 category,
                 target: target.name,
                 liveRateInfo: document.getElementById("liveRateBox").textContent || "",
-                question: q,
+                question: effectiveQuery,
                 orion: document.getElementById("text-orion").textContent,
                 aegis: document.getElementById("text-aegis").textContent,
                 sentinel: document.getElementById("text-sentinel").textContent,
@@ -2267,7 +2838,7 @@ async function retrySingleAgent(role){
                 followUps: []
             };
         } else {
-            currentSession[role] = answer;
+            currentSession[role] = finalAnswer;
         }
     } catch(err) {
         setAgentText(role, `⚠ エラーが発生しました（${err.message}）`, false);
@@ -2281,7 +2852,7 @@ function setAgentText(role, text, isThinking){
 }
 
 // ==========================================
-// 深掘りチャット機能（個別更新・再生成対応）
+// 深掘りチャット機能（個別更新・再生成・RPM分散対応）
 // ==========================================
 
 function insertFollowUpPrefix(prefix){
@@ -2404,7 +2975,17 @@ async function regenerateFollowUpBubble(index){
 
     try {
         const prompt = buildFollowUpPrompt(priorHistory, targetQuestion, activeCategory, true);
-        const reply = await callGeminiAPI(getRoleSystemPrompt(role, activeCategory, `${currentSession.question} ${targetQuestion}`), prompt);
+        const reply = await callGeminiAPI(
+            getRoleSystemPrompt(role, activeCategory, `${currentSession.question} ${targetQuestion}`),
+            prompt,
+            {
+                imageObj: attachedImageState,
+                onRetryStatus: (msg) => {
+                    targetMsg.text = msg;
+                    renderFollowUpTimeline();
+                }
+            }
+        );
         targetMsg.text = reply;
         targetMsg.time = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
         targetMsg.isThinking = false;
@@ -2503,7 +3084,12 @@ async function sendFollowUp(){
 
     const priorHistory = currentSession.followUps.slice(0, -1);
 
-    for(const role of targetRoles){
+    for(let i = 0; i < targetRoles.length; i++){
+        const role = targetRoles[i];
+        if (i > 0) {
+            await sleep(1000); // 複数人応答時のRPM制限回避
+        }
+
         const aiMsgObj = {
             sender: DISPLAY_NAMES[role],
             role: role,
@@ -2516,7 +3102,17 @@ async function sendFollowUp(){
 
         try {
             const prompt = buildFollowUpPrompt(priorHistory, followQ, activeCategory, targetRoles.length === 1);
-            const reply = await callGeminiAPI(getRoleSystemPrompt(role, activeCategory, `${currentSession.question} ${followQ}`), prompt);
+            const reply = await callGeminiAPI(
+                getRoleSystemPrompt(role, activeCategory, `${currentSession.question} ${followQ}`),
+                prompt,
+                {
+                    imageObj: attachedImageState,
+                    onRetryStatus: (msg) => {
+                        aiMsgObj.text = msg;
+                        renderFollowUpTimeline();
+                    }
+                }
+            );
             aiMsgObj.text = reply;
             aiMsgObj.time = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
             aiMsgObj.isThinking = false;
@@ -2604,7 +3200,6 @@ function initFirebaseSync(config, roomId, isManualConnect){
 
         statusBar.textContent = "☁ クラウド同期に接続中...";
 
-        // 1) 評議会履歴のリアルタイム同期
         unsubscribeSnapshot = db.collection("argos_sync").doc(syncRoomId).onSnapshot((doc) => {
             statusBar.textContent = `☁ 3台クラウド自動同期 ON（ルーム: ${syncRoomId.slice(0, 4)}***）`;
             statusBar.classList.add("sync-connected");
@@ -2625,7 +3220,6 @@ function initFirebaseSync(config, roomId, isManualConnect){
             statusBar.classList.remove("sync-connected");
         });
 
-        // 2) ナレッジベース（knowledge_base サブコレクション）のリアルタイム同期
         unsubscribeKbSnapshot = db.collection("argos_sync").doc(syncRoomId).collection("knowledge_base")
             .onSnapshot((snapshot) => {
                 if (!snapshot.empty) {
@@ -2638,7 +3232,6 @@ function initFirebaseSync(config, roomId, isManualConnect){
                     localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(knowledgeBaseData));
                     renderKnowledgeList();
                 } else if (knowledgeBaseData.length > 0) {
-                    // ローカルに既存ナレッジがある場合はクラウドへ初期同期
                     knowledgeBaseData.forEach(item => persistKnowledgeDoc(item));
                 }
             }, (err) => {
@@ -3029,7 +3622,7 @@ function downloadJSON(){
     }
 
     const backupPayload = {
-        version: "v0.907",
+        version: "v0.909",
         exportedAt: new Date().toISOString(),
         records: historyData,
         knowledgeBase: knowledgeBaseData
@@ -3039,7 +3632,7 @@ function downloadJSON(){
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "ARGOS_DATA_v0907.json";
+    link.download = "ARGOS_DATA_v0909.json";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -3055,7 +3648,6 @@ async function importJSON(event){
         try {
             const imported = JSON.parse(e.target.result);
             if(Array.isArray(imported)){
-                // 旧v0.906形式の配列JSONにも対応
                 historyData = imported;
             } else if(imported && typeof imported === "object" && Array.isArray(imported.records)){
                 historyData = imported.records;
@@ -3088,7 +3680,7 @@ function downloadReportTXT(){
     }
 
     const now = new Date().toLocaleString("ja-JP");
-    let text = `PROJECT ARGOS REPORT (v0.907)\n出力日時: ${now}\n総記録数: ${historyData.length}件 / ナレッジベース: ${knowledgeBaseData.length}件\n========================================\n\n`;
+    let text = `PROJECT ARGOS REPORT (v0.909)\n出力日時: ${now}\n総記録数: ${historyData.length}件 / ナレッジベース: ${knowledgeBaseData.length}件\n========================================\n\n`;
 
     historyData.forEach(item => {
         const followUpReport = (Array.isArray(item.followUps) && item.followUps.length > 0)
