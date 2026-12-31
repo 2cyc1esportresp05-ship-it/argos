@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- PROJECT ARGOS v0.916 (v0.915統合＋全4名設定画対応済) -->
+<!-- PROJECT ARGOS v0.917 (設定画・衣装三面図 自在ズーム＆パン＋1536×1024高画質化対応済) -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>PROJECT ARGOS v0.916</title>
+<title>PROJECT ARGOS v0.917</title>
 
 <!-- PWA / マルチデバイスアプリ化設定 -->
 <link rel="manifest" href="manifest.json">
@@ -1108,49 +1108,254 @@ summary{
     margin:auto;
 }
 
-/* 荒くならない1:1ネイティブ解像度ズームモーダル */
+/* v0.917 原寸拡大＆自在ズーム・パン対応ライトボックスモーダル */
 .zoom-modal-backdrop{
     display:none;
     position:fixed;
     inset:0;
-    background:rgba(5, 8, 13, 0.88);
+    background:rgba(5, 8, 13, 0.90);
     z-index:9999;
     align-items:center;
     justify-content:center;
-    padding:16px;
+    padding:12px;
+    box-sizing:border-box;
 }
 
 .zoom-modal-backdrop.open{
     display:flex;
 }
 
+.zoom-modal-backdrop.is-fullscreen{
+    padding:0;
+}
+
 .zoom-modal-card{
     background:#161b22;
     border:1px solid #58a6ff;
     border-radius:14px;
-    padding:18px;
+    padding:14px 16px;
     max-width:94vw;
     max-height:92vh;
+    max-height:92dvh;
     overflow-y:auto;
     text-align:center;
-    box-shadow:0 12px 40px rgba(0,0,0,0.8);
+    box-shadow:0 12px 40px rgba(0,0,0,0.85);
+    box-sizing:border-box;
 }
 
-.zoom-modal-img-wrap{
+.zoom-modal-card.zoom-active{
+    width:95vw;
+    height:92vh;
+    height:92dvh;
+    max-width:95vw;
+    max-height:92vh;
+    max-height:92dvh;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    padding:10px 12px;
+}
+
+.zoom-modal-card.is-fullscreen{
+    width:100vw;
+    height:100vh;
+    height:100dvh;
+    max-width:100vw;
+    max-height:100vh;
+    max-height:100dvh;
+    border-radius:0;
+    border:none;
+    padding:8px 10px;
+}
+
+.zoom-modal-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    margin-bottom:6px;
+    flex-shrink:0;
+}
+
+.zoom-toolbar{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    align-items:center;
+    gap:5px;
+    padding:6px 8px;
+    margin-bottom:6px;
+    background:#0d1117;
+    border:1px solid #30363d;
+    border-radius:8px;
+    flex-shrink:0;
+}
+
+.zoom-ctrl-btn{
+    padding:5px 10px;
+    margin:0;
+    font-size:12px;
+    line-height:1.25;
+    background:#21262d;
+    border:1px solid #484f58;
+    color:#e6edf3;
+    border-radius:6px;
+    font-weight:bold;
+    user-select:none;
+    touch-action:manipulation;
+}
+
+.zoom-ctrl-btn:hover{
+    background:#30363d;
+    border-color:#58a6ff;
+}
+
+.zoom-ctrl-btn.zoom-preset{
+    font-weight:normal;
+    color:#c9d1d9;
+}
+
+.zoom-ctrl-btn.zoom-preset.active{
+    background:#1f6feb;
+    border-color:#388bfd;
+    color:white;
+    font-weight:bold;
+}
+
+.zoom-level-badge{
+    display:inline-block;
+    min-width:48px;
+    padding:4px 8px;
+    font-size:12px;
+    font-weight:bold;
+    color:#79c0ff;
+    background:#161b22;
+    border:1px solid #30363d;
+    border-radius:6px;
+    text-align:center;
+    font-variant-numeric:tabular-nums;
+}
+
+.zoom-viewport{
     display:flex;
     justify-content:center;
     align-items:center;
-    margin:10px auto;
+    margin:8px auto;
 }
 
-/* width/heightをインラインでネイティブピクセル上限に固定し、引き伸ばしによる画質劣化を防止 */
-.zoom-modal-img-wrap img{
+.zoom-viewport.zoom-active{
+    display:block;
+    flex:1;
+    min-height:0;
+    width:100%;
+    margin:0;
+    overflow:auto;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    background:#080b10;
+    border:1px solid #30363d;
+    border-radius:10px;
+    touch-action:pan-x pan-y;
+    cursor:zoom-in;
+}
+
+.zoom-viewport.zoom-active.can-pan{
+    cursor:grab;
+}
+
+.zoom-viewport.zoom-active.is-dragging{
+    cursor:grabbing;
+    user-select:none;
+}
+
+.zoom-canvas-inner{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.zoom-viewport.zoom-active .zoom-canvas-inner{
+    width:fit-content;
+    height:fit-content;
+    min-width:100%;
+    min-height:100%;
+    padding:8px;
+    box-sizing:border-box;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.zoom-canvas-inner img{
     max-width:88vw;
     max-height:68vh;
     object-fit:contain;
     border-radius:12px;
     border:2px solid #30363d;
     display:block;
+    -webkit-user-drag:none;
+    user-select:none;
+}
+
+.zoom-viewport.zoom-active .zoom-canvas-inner img{
+    max-width:none;
+    max-height:none;
+    flex-shrink:0;
+    border-radius:8px;
+    border:1px solid #30363d;
+    image-rendering:auto;
+}
+
+.zoom-hint-bar{
+    font-size:11px;
+    color:#8b949e;
+    margin-top:5px;
+    line-height:1.35;
+    flex-shrink:0;
+}
+
+.gallery-extra-shortcuts{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:4px;
+    margin-top:6px;
+}
+
+.gallery-extra-shortcut-btn{
+    padding:3px 8px;
+    margin:0;
+    font-size:11px;
+    background:#131d2e;
+    border:1px solid #388bfd;
+    color:#79c0ff;
+    border-radius:6px;
+    line-height:1.3;
+}
+
+.gallery-extra-shortcut-btn:hover{
+    background:#1f6feb;
+    color:white;
+}
+
+@media (max-width: 600px) {
+    .zoom-modal-backdrop{ padding:6px; }
+    .zoom-modal-card.zoom-active{
+        width:98vw;
+        height:95vh;
+        height:95dvh;
+        max-width:98vw;
+        max-height:95vh;
+        max-height:95dvh;
+        padding:8px;
+    }
+    .zoom-ctrl-btn{
+        padding:6px 9px;
+        font-size:12px;
+    }
+    .zoom-hint-bar{
+        font-size:10px;
+    }
 }
 
 /* ラウンジ談笑エリア */
@@ -1203,7 +1408,7 @@ summary{
 
 <body>
 
-<h1>PROJECT <span id="argosSecretTrigger" onclick="toggleSecretMode()" style="cursor:pointer;">ARGOS</span> v0.916</h1>
+<h1>PROJECT <span id="argosSecretTrigger" onclick="toggleSecretMode()" style="cursor:pointer;">ARGOS</span> v0.917</h1>
 <div class="slogan">「判断を委ねない。判断を強化する。」</div>
 
 <div class="status-bar-group">
@@ -1533,18 +1738,36 @@ placeholder="例：ドル円4時間足。160.79で押し目買い、160.22損切
     </div>
 </div>
 
-<!-- ギャラリー原寸拡大ライトボックスモーダル -->
+<!-- ギャラリー原寸拡大・自在ズーム対応ライトボックスモーダル -->
 <div id="galleryZoomModal" class="zoom-modal-backdrop" onclick="closeGalleryZoom(event)">
-    <div class="zoom-modal-card" onclick="event.stopPropagation()">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:6px;">
-            <b id="zoomModalTitle" style="color:#58a6ff; font-size:15px;">ORION</b>
-            <button type="button" class="danger-btn" style="margin:0; padding:4px 10px; font-size:12px;" onclick="closeGalleryZoom()">✕ 閉じる</button>
+    <div id="zoomModalCard" class="zoom-modal-card" onclick="event.stopPropagation()">
+        <div class="zoom-modal-header">
+            <div style="text-align:left; min-width:0; flex:1;">
+                <b id="zoomModalTitle" style="color:#58a6ff; font-size:15px;">ORION</b>
+                <div id="zoomModalRole" style="font-size:11px; color:#8b949e;"></div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+                <button type="button" id="zoomFullscreenBtn" class="chip-btn" style="display:none; margin:0; padding:5px 10px; font-size:12px;" onclick="toggleZoomFullscreen()" title="画面いっぱいに広げます">⛶ 全画面</button>
+                <button type="button" class="danger-btn" style="margin:0; padding:5px 11px; font-size:12px;" onclick="closeGalleryZoom()">✕ 閉じる</button>
+            </div>
         </div>
-        <div id="zoomModalRole" style="font-size:12px; color:#8b949e;"></div>
-        <div class="zoom-modal-img-wrap">
-            <img id="zoomModalImg" alt="拡大表示">
+        <div id="zoomModalTopTabs" style="display:none; margin-bottom:6px; flex-shrink:0;"></div>
+        <div id="zoomToolbar" class="zoom-toolbar" style="display:none;">
+            <button type="button" class="zoom-ctrl-btn" onclick="stepZoomLevel(-1)" title="縮小（-キー）">－</button>
+            <span id="zoomLevelReadout" class="zoom-level-badge">100%</span>
+            <button type="button" class="zoom-ctrl-btn" onclick="stepZoomLevel(1)" title="拡大（+キー）">＋</button>
+            <button type="button" id="zoomBtnFit" class="zoom-ctrl-btn zoom-preset active" onclick="setZoomMode('fit')" title="全体を表示（0キー）">全体</button>
+            <button type="button" id="zoomBtnNative" class="zoom-ctrl-btn zoom-preset" onclick="setZoomMode('native')" title="元画像の原寸100%で表示">原寸100%</button>
+            <button type="button" id="zoomBtn2x" class="zoom-ctrl-btn zoom-preset" onclick="setZoomMode('2x')" title="200%で拡大">2倍</button>
+            <button type="button" id="zoomBtn3x" class="zoom-ctrl-btn zoom-preset" onclick="setZoomMode('3x')" title="300%で拡大">3倍</button>
         </div>
-        <div id="zoomModalControls" style="margin-top:8px;"></div>
+        <div id="zoomViewport" class="zoom-viewport">
+            <div id="zoomCanvasInner" class="zoom-canvas-inner">
+                <img id="zoomModalImg" alt="拡大表示" draggable="false">
+            </div>
+        </div>
+        <div id="zoomHintBar" class="zoom-hint-bar" style="display:none;">💡 ホイール・ダブルクリック（スマホはピンチ・ダブルタップ）・ドラッグで自由に拡大＆移動できます（←→キーで画像切替）</div>
+        <div id="zoomModalControls" style="margin-top:6px; flex-shrink:0;"></div>
     </div>
 </div>
 
@@ -4553,7 +4776,7 @@ function downloadJSON(){
     }
 
     const backupPayload = {
-        version: "v0.916",
+        version: "v0.917",
         exportedAt: new Date().toISOString(),
         records: historyData,
         knowledgeBase: knowledgeBaseData,
@@ -4564,7 +4787,7 @@ function downloadJSON(){
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "ARGOS_DATA_v0916.json";
+    link.download = "ARGOS_DATA_v0917.json";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -4616,7 +4839,7 @@ function downloadReportTXT(){
     }
 
     const now = new Date().toLocaleString("ja-JP");
-    let text = `PROJECT ARGOS REPORT (v0.916)\n出力日時: ${now}\n総記録数: ${historyData.length}件 / ナレッジベース: ${knowledgeBaseData.length}件\n========================================\n\n`;
+    let text = `PROJECT ARGOS REPORT (v0.917)\n出力日時: ${now}\n総記録数: ${historyData.length}件 / ナレッジベース: ${knowledgeBaseData.length}件\n========================================\n\n`;
 
     historyData.forEach(item => {
         const followUpReport = (Array.isArray(item.followUps) && item.followUps.length > 0)
@@ -4766,21 +4989,58 @@ function initAvatarSystem(){
     const savedVis = localStorage.getItem(STORAGE_KEY_AVATAR_VISIBLE);
     isAvatarVisible = (savedVis === "false") ? false : true;
     isSecretHumanForm = false;
+    initZoomViewerEvents();
     setAvatarVisible(isAvatarVisible, false);
     renderSpecialGallery();
     renderLoungeSpotlight();
     renderLoungeTimeline();
 
     document.addEventListener("keydown", (e) => {
+        const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+        const isTyping = (tag === "input" || tag === "textarea" || tag === "select");
+        const modal = document.getElementById("galleryZoomModal");
+        const modalOpen = Boolean(modal && modal.classList.contains("open"));
+
         if(e.key === "Escape"){
-            const modal = document.getElementById("galleryZoomModal");
-            if(modal && modal.classList.contains("open")){
-                closeGalleryZoom();
+            if(modalOpen){
+                if(isZoomFullscreen){
+                    toggleZoomFullscreen(false);
+                } else {
+                    closeGalleryZoom();
+                }
                 return;
             }
             if(isSecretHumanForm){
                 isSecretHumanForm = false;
                 refreshAllAvatars();
+            }
+            return;
+        }
+
+        if(!modalOpen || isTyping) return;
+
+        if(isZoomViewerActive){
+            if(e.key === "+" || e.key === "="){
+                e.preventDefault();
+                stepZoomLevel(1);
+            } else if(e.key === "-" || e.key === "_"){
+                e.preventDefault();
+                stepZoomLevel(-1);
+            } else if(e.key === "0"){
+                e.preventDefault();
+                setZoomMode("fit");
+            }
+        }
+        if(currentZoomState && currentZoomState.type === "card"){
+            const list = getCardEntries(currentZoomState.role);
+            if(list.length > 1){
+                if(e.key === "ArrowRight"){
+                    e.preventDefault();
+                    setZoomCardIndex((currentZoomState.cardIdx + 1) % list.length);
+                } else if(e.key === "ArrowLeft"){
+                    e.preventDefault();
+                    setZoomCardIndex((currentZoomState.cardIdx - 1 + list.length) % list.length);
+                }
             }
         }
     });
@@ -4932,9 +5192,14 @@ function renderSpecialGallery(){
             <div style="font-size:12px; color:#c9d1d9; line-height:1.5; flex:1;">${descText}</div>
             ${emoPillsHtml}
             <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
-                <button type="button" class="copy-btn" style="margin:0; padding:5px 10px; font-size:11px;" onclick="openGalleryFaceZoom('${role}')">🔍 拡大表示</button>
-                ${isSecretHumanForm ? (() => { const cnt = getCardEntries(role).length; return `<button type="button" class="retry-btn" style="margin:0; padding:5px 10px; font-size:11px;" onclick="openGalleryCardZoom('${role}', 0)">🃏 全身画像${cnt > 1 ? ` (${cnt}枚)` : ""}</button>`; })() : ""}
+                <button type="button" class="copy-btn" style="margin:0; padding:5px 10px; font-size:11px;" onclick="openGalleryFaceZoom('${role}')">🔍 顔拡大</button>
+                ${isSecretHumanForm ? (() => { const cnt = getCardEntries(role).length; return `<button type="button" class="retry-btn" style="margin:0; padding:5px 10px; font-size:11px;" onclick="openGalleryCardZoom('${role}', 0)">🃏 全身・設定画${cnt > 1 ? ` (${cnt}枚)` : ""}</button>`; })() : ""}
             </div>
+            ${isSecretHumanForm ? (() => {
+                const cards = getCardEntries(role);
+                if(cards.length <= 1) return "";
+                return `<div class="gallery-extra-shortcuts">${cards.slice(1).map((c, idx) => `<button type="button" class="gallery-extra-shortcut-btn" onclick="openGalleryCardZoom('${role}', ${idx + 1})" title="${escapeHtml(c.label)}を拡大表示">🔎 ${escapeHtml(c.label)}</button>`).join("")}</div>`;
+            })() : ""}
         </div>`;
     }).join("");
 
@@ -4966,14 +5231,357 @@ function renderSpecialGallery(){
     }
 }
 
+// v0.917: 設定画・衣装三面図・全身画像・集合絵 自在ズーム＆パンエンジン
+let isZoomViewerActive = false;
+let isZoomFullscreen = false;
+let zoomMode = "fit"; // "fit" | "manual"
+let zoomScale = 1.0;
+let zoomNatW = 1536;
+let zoomNatH = 1024;
+let zoomLoadToken = 0;
+let zoomEventsBound = false;
+let lastTouchZoomToggle = 0;
+
+function initZoomViewerEvents(){
+    if(zoomEventsBound) return;
+    zoomEventsBound = true;
+
+    const viewport = document.getElementById("zoomViewport");
+    if(!viewport) return;
+
+    // PCマウスホイールでカーソル位置を中心に拡大・縮小
+    viewport.addEventListener("wheel", (e) => {
+        if(!isZoomViewerActive) return;
+        e.preventDefault();
+        const factor = (e.deltaY < 0) ? 1.22 : (1 / 1.22);
+        applyZoomScale(zoomScale * factor, e.clientX, e.clientY);
+    }, { passive: false });
+
+    // PCダブルクリックでズームトグル（全体 ⇄ 拡大）
+    viewport.addEventListener("dblclick", (e) => {
+        if(!isZoomViewerActive) return;
+        if(Date.now() - lastTouchZoomToggle < 500) return;
+        e.preventDefault();
+        toggleQuickZoomAt(e.clientX, e.clientY);
+    });
+
+    // PCマウスドラッグでパン移動
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragStartScrollL = 0;
+    let dragStartScrollT = 0;
+
+    viewport.addEventListener("mousedown", (e) => {
+        if(!isZoomViewerActive || e.button !== 0) return;
+        const canPan = (viewport.scrollWidth > viewport.clientWidth + 2) || (viewport.scrollHeight > viewport.clientHeight + 2);
+        if(!canPan) return;
+        isDragging = true;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        dragStartScrollL = viewport.scrollLeft;
+        dragStartScrollT = viewport.scrollTop;
+        viewport.classList.add("is-dragging");
+        e.preventDefault();
+    });
+
+    window.addEventListener("mousemove", (e) => {
+        if(!isDragging) return;
+        viewport.scrollLeft = dragStartScrollL - (e.clientX - dragStartX);
+        viewport.scrollTop = dragStartScrollT - (e.clientY - dragStartY);
+    });
+
+    window.addEventListener("mouseup", () => {
+        if(!isDragging) return;
+        isDragging = false;
+        viewport.classList.remove("is-dragging");
+    });
+
+    // スマホ2本指ピンチ拡大・縮小＆ダブルタップ拡大
+    let pinchInitDist = 0;
+    let pinchInitScale = 1.0;
+    let wasPinching = false;
+    let lastTapTime = 0;
+    let lastTapX = 0;
+    let lastTapY = 0;
+    let touchMoved = false;
+
+    const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+    viewport.addEventListener("touchstart", (e) => {
+        if(!isZoomViewerActive) return;
+        if(e.touches.length === 2){
+            wasPinching = true;
+            pinchInitDist = getTouchDist(e.touches[0], e.touches[1]);
+            pinchInitScale = zoomScale;
+            lastTapTime = 0;
+        } else if(e.touches.length === 1){
+            touchMoved = false;
+        }
+    }, { passive: true });
+
+    viewport.addEventListener("touchmove", (e) => {
+        if(!isZoomViewerActive) return;
+        if(e.touches.length === 2 && pinchInitDist > 10){
+            e.preventDefault();
+            const d = getTouchDist(e.touches[0], e.touches[1]);
+            const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+            const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+            applyZoomScale(pinchInitScale * (d / pinchInitDist), midX, midY);
+        } else if(e.touches.length === 1){
+            touchMoved = true;
+        }
+    }, { passive: false });
+
+    viewport.addEventListener("touchend", (e) => {
+        if(!isZoomViewerActive) return;
+        if(e.touches.length < 2){
+            pinchInitDist = 0;
+        }
+        if(e.touches.length === 0){
+            if(wasPinching){
+                wasPinching = false;
+                lastTapTime = 0;
+                return;
+            }
+            if(!touchMoved && e.changedTouches.length === 1){
+                const t = e.changedTouches[0];
+                const now = Date.now();
+                const dist = Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY);
+                if(now - lastTapTime < 300 && dist < 26){
+                    lastTapTime = 0;
+                    lastTouchZoomToggle = now;
+                    toggleQuickZoomAt(t.clientX, t.clientY);
+                } else {
+                    lastTapTime = now;
+                    lastTapX = t.clientX;
+                    lastTapY = t.clientY;
+                }
+            }
+        }
+    }, { passive: true });
+
+    // 端末回転やウィンドウサイズ変更時に全体表示なら再フィット
+    window.addEventListener("resize", () => {
+        const modal = document.getElementById("galleryZoomModal");
+        if(modal && modal.classList.contains("open") && isZoomViewerActive && zoomMode === "fit"){
+            applyZoomFit();
+        }
+    });
+}
+
+function getZoomFitScale(){
+    const viewport = document.getElementById("zoomViewport");
+    if(!viewport || !zoomNatW || !zoomNatH) return 1.0;
+    const availW = Math.max(120, viewport.clientWidth - 20);
+    const availH = Math.max(120, viewport.clientHeight - 20);
+    const rawFit = Math.min(availW / zoomNatW, availH / zoomNatH);
+    // 小さな全身カード（320px幅等）は粗くならないよう1.25倍上限でフィット
+    if(zoomNatW <= 400){
+        return Math.min(1.25, rawFit);
+    }
+    return Math.max(0.1, rawFit);
+}
+
+function getZoomMinScale(){
+    return Math.max(0.1, getZoomFitScale() * 0.85);
+}
+
+function getZoomMaxScale(){
+    return Math.max(4.0, getZoomFitScale() * 6.0);
+}
+
+function updateZoomToolbarUI(){
+    const readout = document.getElementById("zoomLevelReadout");
+    const viewport = document.getElementById("zoomViewport");
+    if(readout){
+        readout.textContent = `${Math.round(zoomScale * 100)}%`;
+    }
+    const btnFit = document.getElementById("zoomBtnFit");
+    const btnNat = document.getElementById("zoomBtnNative");
+    const btn2x  = document.getElementById("zoomBtn2x");
+    const btn3x  = document.getElementById("zoomBtn3x");
+    [btnFit, btnNat, btn2x, btn3x].forEach(b => b && b.classList.remove("active"));
+
+    if(zoomMode === "fit"){
+        if(btnFit) btnFit.classList.add("active");
+    } else if(Math.abs(zoomScale - 1.0) < 0.04){
+        if(btnNat) btnNat.classList.add("active");
+    } else if(Math.abs(zoomScale - 2.0) < 0.05){
+        if(btn2x) btn2x.classList.add("active");
+    } else if(Math.abs(zoomScale - 3.0) < 0.05){
+        if(btn3x) btn3x.classList.add("active");
+    }
+
+    if(viewport && isZoomViewerActive){
+        const canPan = (viewport.scrollWidth > viewport.clientWidth + 2) || (viewport.scrollHeight > viewport.clientHeight + 2);
+        viewport.classList.toggle("can-pan", canPan);
+    }
+}
+
+function applyZoomFit(){
+    const imgEl = document.getElementById("zoomModalImg");
+    const viewport = document.getElementById("zoomViewport");
+    if(!imgEl || !viewport || !isZoomViewerActive) return;
+
+    zoomMode = "fit";
+    const fitScale = getZoomFitScale();
+    zoomScale = fitScale;
+    imgEl.style.width = Math.round(zoomNatW * fitScale) + "px";
+    imgEl.style.height = Math.round(zoomNatH * fitScale) + "px";
+    viewport.scrollLeft = 0;
+    viewport.scrollTop = 0;
+    updateZoomToolbarUI();
+}
+
+function applyZoomScale(targetScale, focalClientX = null, focalClientY = null){
+    const imgEl = document.getElementById("zoomModalImg");
+    const viewport = document.getElementById("zoomViewport");
+    if(!imgEl || !viewport || !isZoomViewerActive) return;
+
+    const clamped = Math.max(getZoomMinScale(), Math.min(getZoomMaxScale(), targetScale));
+    const vpRect = viewport.getBoundingClientRect();
+    const fx = (focalClientX !== null) ? focalClientX : (vpRect.left + vpRect.width / 2);
+    const fy = (focalClientY !== null) ? focalClientY : (vpRect.top + vpRect.height / 2);
+    const offsetX = fx - vpRect.left;
+    const offsetY = fy - vpRect.top;
+
+    const imgRect = imgEl.getBoundingClientRect();
+    const fracX = (imgRect.width > 0) ? Math.max(0, Math.min(1, (fx - imgRect.left) / imgRect.width)) : 0.5;
+    const fracY = (imgRect.height > 0) ? Math.max(0, Math.min(1, (fy - imgRect.top) / imgRect.height)) : 0.5;
+
+    zoomMode = "manual";
+    zoomScale = clamped;
+    imgEl.style.width = Math.round(zoomNatW * clamped) + "px";
+    imgEl.style.height = Math.round(zoomNatH * clamped) + "px";
+
+    const newImgRect = imgEl.getBoundingClientRect();
+    const newVpRect = viewport.getBoundingClientRect();
+    viewport.scrollLeft += (newImgRect.left - newVpRect.left + fracX * newImgRect.width) - offsetX;
+    viewport.scrollTop  += (newImgRect.top  - newVpRect.top  + fracY * newImgRect.height) - offsetY;
+
+    updateZoomToolbarUI();
+}
+
+function toggleQuickZoomAt(clientX, clientY){
+    const fitScale = getZoomFitScale();
+    if(zoomMode === "fit" || zoomScale <= fitScale * 1.15){
+        const quickTarget = (fitScale < 0.55)
+            ? 1.0
+            : Math.min(2.4, Math.max(1.5, fitScale * 2.1));
+        applyZoomScale(quickTarget, clientX, clientY);
+    } else {
+        applyZoomFit();
+    }
+}
+
+function stepZoomLevel(direction){
+    if(!isZoomViewerActive) return;
+    const fitScale = getZoomFitScale();
+    const baseSteps = [fitScale, 0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0];
+    const validSteps = [];
+    for(const s of baseSteps){
+        if(s < fitScale - 0.02) continue;
+        if(s > getZoomMaxScale() + 0.01) continue;
+        if(validSteps.length === 0 || Math.abs(s - validSteps[validSteps.length - 1]) > 0.05){
+            validSteps.push(s);
+        }
+    }
+    if(validSteps.length === 0) validSteps.push(fitScale);
+
+    if(direction > 0){
+        const next = validSteps.find(s => s > zoomScale + 0.04);
+        if(next !== undefined){
+            applyZoomScale(next);
+        } else {
+            applyZoomScale(zoomScale * 1.3);
+        }
+    } else {
+        const prevList = validSteps.filter(s => s < zoomScale - 0.04);
+        if(prevList.length > 0){
+            const prev = prevList[prevList.length - 1];
+            if(Math.abs(prev - fitScale) < 0.03){
+                applyZoomFit();
+            } else {
+                applyZoomScale(prev);
+            }
+        } else {
+            applyZoomFit();
+        }
+    }
+}
+
+function setZoomMode(mode){
+    if(!isZoomViewerActive) return;
+    if(mode === "fit"){
+        applyZoomFit();
+    } else if(mode === "native"){
+        applyZoomScale(1.0);
+    } else if(mode === "2x"){
+        applyZoomScale(2.0);
+    } else if(mode === "3x"){
+        applyZoomScale(3.0);
+    }
+}
+
+function toggleZoomFullscreen(forceState = null){
+    const backdrop = document.getElementById("galleryZoomModal");
+    const card = document.getElementById("zoomModalCard");
+    const fsBtn = document.getElementById("zoomFullscreenBtn");
+    if(!backdrop || !card) return;
+
+    const next = (forceState === null) ? !isZoomFullscreen : Boolean(forceState);
+    isZoomFullscreen = next;
+    backdrop.classList.toggle("is-fullscreen", next);
+    card.classList.toggle("is-fullscreen", next);
+    if(fsBtn){
+        fsBtn.textContent = next ? "🗗 元に戻す" : "⛶ 全画面";
+    }
+    if(isZoomViewerActive){
+        requestAnimationFrame(() => {
+            if(zoomMode === "fit"){
+                applyZoomFit();
+            } else {
+                updateZoomToolbarUI();
+            }
+        });
+    }
+}
+
+function setZoomViewerChrome(active){
+    isZoomViewerActive = Boolean(active);
+    const card = document.getElementById("zoomModalCard");
+    const viewport = document.getElementById("zoomViewport");
+    const toolbar = document.getElementById("zoomToolbar");
+    const hintBar = document.getElementById("zoomHintBar");
+    const fsBtn = document.getElementById("zoomFullscreenBtn");
+    const topTabs = document.getElementById("zoomModalTopTabs");
+
+    if(card) card.classList.toggle("zoom-active", active);
+    if(viewport){
+        viewport.classList.toggle("zoom-active", active);
+        viewport.classList.remove("can-pan", "is-dragging");
+        viewport.scrollLeft = 0;
+        viewport.scrollTop = 0;
+    }
+    if(toolbar) toolbar.style.display = active ? "flex" : "none";
+    if(hintBar) hintBar.style.display = active ? "block" : "none";
+    if(fsBtn) fsBtn.style.display = active ? "inline-block" : "none";
+    if(!active){
+        if(topTabs) topTabs.style.display = "none";
+        toggleZoomFullscreen(false);
+    }
+}
+
 function openGalleryFaceZoom(role){
     const emo = gallerySelectedEmotions[role] || "neutral";
     currentZoomState = { type: "face", role, emotion: emo };
-    updateZoomModalContent();
+    document.body.style.overflow = "hidden";
     document.getElementById("galleryZoomModal").classList.add("open");
+    updateZoomModalContent();
 }
 
-// v0.915〜v0.916: 全4メンバー複数枚の全身画像・設定画切替対応（cards[role] + extraCards[role]）
+// v0.915〜v0.917: 全4メンバー複数枚の全身画像・設定画切替対応（cards[role] + extraCards[role]）
 function getCardEntries(role){
     const list = [];
     if(ARGOS_AVATAR_ASSETS.cards && ARGOS_AVATAR_ASSETS.cards[role]){
@@ -4987,7 +5595,7 @@ function getCardEntries(role){
             list.push({
                 label: item.label || "設定画",
                 src: item.src,
-                nativeW: item.nativeW || 960
+                nativeW: item.nativeW || 1536
             });
         }
     });
@@ -4998,8 +5606,9 @@ function openGalleryCardZoom(role, cardIdx = 0){
     const list = getCardEntries(role);
     const safeIdx = (cardIdx >= 0 && cardIdx < list.length) ? cardIdx : 0;
     currentZoomState = { type: "card", role, cardIdx: safeIdx };
-    updateZoomModalContent();
+    document.body.style.overflow = "hidden";
     document.getElementById("galleryZoomModal").classList.add("open");
+    updateZoomModalContent();
 }
 
 function setZoomCardIndex(idx){
@@ -5012,13 +5621,17 @@ function setZoomCardIndex(idx){
 
 function openGalleryGroupZoom(groupKey, title, nativeW){
     currentZoomState = { type: "group", groupKey, title, nativeW };
-    updateZoomModalContent();
+    document.body.style.overflow = "hidden";
     document.getElementById("galleryZoomModal").classList.add("open");
+    updateZoomModalContent();
 }
 
 function closeGalleryZoom(event){
     if(event && event.target !== document.getElementById("galleryZoomModal")) return;
     document.getElementById("galleryZoomModal").classList.remove("open");
+    toggleZoomFullscreen(false);
+    setZoomViewerChrome(false);
+    document.body.style.overflow = "";
     currentZoomState = null;
 }
 
@@ -5030,14 +5643,33 @@ function setZoomEmotion(emo){
     updateZoomModalContent();
 }
 
+function loadZoomableImage(imgEl, src, fallbackNatW){
+    const token = ++zoomLoadToken;
+    const finishFit = () => {
+        if(token !== zoomLoadToken || !isZoomViewerActive) return;
+        zoomNatW = imgEl.naturalWidth || fallbackNatW || 1536;
+        zoomNatH = imgEl.naturalHeight || Math.round(zoomNatW * 2 / 3);
+        applyZoomFit();
+    };
+    imgEl.onload = finishFit;
+    imgEl.style.borderRadius = "8px";
+    imgEl.style.height = "auto";
+    imgEl.src = src || "";
+    if(imgEl.complete && imgEl.naturalWidth > 0){
+        requestAnimationFrame(finishFit);
+    }
+}
+
 function updateZoomModalContent(){
     if(!currentZoomState) return;
     const titleEl = document.getElementById("zoomModalTitle");
     const roleEl = document.getElementById("zoomModalRole");
     const imgEl = document.getElementById("zoomModalImg");
     const ctrlEl = document.getElementById("zoomModalControls");
+    const topTabs = document.getElementById("zoomModalTopTabs");
 
     if(currentZoomState.type === "face"){
+        setZoomViewerChrome(false);
         const role = currentZoomState.role;
         const emo = currentZoomState.emotion || "neutral";
         const prof = MEMBER_PROFILES[role];
@@ -5045,13 +5677,14 @@ function updateZoomModalContent(){
 
         titleEl.textContent = `${prof.code} ${prof.name} — ${emoMeta.label}`;
         roleEl.textContent = prof.role;
+        imgEl.onload = null;
         imgEl.src = getAvatarImageSrc(role, emo);
-        // ネイティブ解像度(220x220)の1:1等倍で表示し、メイン画面(78px)の約2.8倍の大きさで一切荒くならない！
         imgEl.style.width = "240px";
         imgEl.style.height = "240px";
         imgEl.style.borderRadius = "50%";
 
         if(isSecretHumanForm){
+            const cards = getCardEntries(role);
             ctrlEl.innerHTML = `
                 <div class="gallery-emo-pills" style="margin-bottom:8px;">
                     ${EMOTION_CYCLE_ORDER.map(e => {
@@ -5059,12 +5692,16 @@ function updateZoomModalContent(){
                         return `<button type="button" class="gallery-emo-pill ${emo === e ? "active" : ""}" onclick="setZoomEmotion('${e}')">${m.short}</button>`;
                     }).join("")}
                 </div>
-                <button type="button" class="retry-btn" style="margin:0; font-size:12px;" onclick="openGalleryCardZoom('${role}', 0)">🃏 全身画像・設定画を見る${getCardEntries(role).length > 1 ? ` (${getCardEntries(role).length}枚)` : ""}</button>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
+                    <button type="button" class="retry-btn" style="margin:0; font-size:12px;" onclick="openGalleryCardZoom('${role}', 0)">🃏 全身画像を見る${cards.length > 1 ? ` (${cards.length}枚)` : ""}</button>
+                    ${cards.slice(1).map((c, idx) => `<button type="button" class="gallery-extra-shortcut-btn" style="padding:5px 10px; font-size:12px;" onclick="openGalleryCardZoom('${role}', ${idx + 1})">🔎 ${escapeHtml(c.label)}</button>`).join("")}
+                </div>
             `;
         } else {
             ctrlEl.innerHTML = `<div style="font-size:12px; color:#8b949e;">原寸サイズ（240×240px）で表示中</div>`;
         }
     } else if(currentZoomState.type === "card"){
+        setZoomViewerChrome(true);
         const role = currentZoomState.role;
         const prof = MEMBER_PROFILES[role];
         const cardList = getCardEntries(role);
@@ -5074,27 +5711,32 @@ function updateZoomModalContent(){
         titleEl.textContent = cardList.length > 1
             ? `${prof.code} ${prof.name} — ${activeCard.label} (${safeIdx + 1}/${cardList.length})`
             : `${prof.code} ${prof.name}（全身設定カード）`;
-        roleEl.textContent = prof.role;
-        imgEl.src = activeCard.src || "";
-        imgEl.style.width = (activeCard.nativeW || 320) + "px";
-        imgEl.style.height = "auto";
-        imgEl.style.borderRadius = "10px";
+        roleEl.textContent = `${prof.role}（原寸 ${activeCard.nativeW || 1536}px幅）`;
 
-        const cardPillsHtml = cardList.length > 1
-            ? `<div class="gallery-emo-pills" style="margin-bottom:8px;">
-                ${cardList.map((c, i) => `<button type="button" class="gallery-emo-pill ${i === safeIdx ? "active" : ""}" onclick="setZoomCardIndex(${i})">${escapeHtml(c.label)}</button>`).join("")}
-               </div>`
-            : "";
+        if(topTabs){
+            if(cardList.length > 1){
+                topTabs.style.display = "block";
+                topTabs.innerHTML = `<div class="gallery-emo-pills" style="margin-top:0;">
+                    ${cardList.map((c, i) => `<button type="button" class="gallery-emo-pill ${i === safeIdx ? "active" : ""}" onclick="setZoomCardIndex(${i})">${escapeHtml(c.label)}</button>`).join("")}
+                </div>`;
+            } else {
+                topTabs.style.display = "none";
+                topTabs.innerHTML = "";
+            }
+        }
 
-        ctrlEl.innerHTML = `${cardPillsHtml}<button type="button" class="copy-btn" style="margin:0; font-size:12px;" onclick="openGalleryFaceZoom('${role}')">😊 顔アップ＆表情一覧へ戻る</button>`;
+        ctrlEl.innerHTML = `<button type="button" class="copy-btn" style="margin:0; font-size:12px;" onclick="openGalleryFaceZoom('${role}')">😊 顔アップ＆表情一覧へ戻る</button>`;
+        loadZoomableImage(imgEl, activeCard.src || "", activeCard.nativeW || 1536);
     } else if(currentZoomState.type === "group"){
+        setZoomViewerChrome(true);
+        if(topTabs){
+            topTabs.style.display = "none";
+            topTabs.innerHTML = "";
+        }
         titleEl.textContent = currentZoomState.title || "ARGOS ギャラリー";
-        roleEl.textContent = "原寸サイズ表示（画質劣化なし）";
-        imgEl.src = ARGOS_AVATAR_ASSETS[currentZoomState.groupKey] || "";
-        imgEl.style.width = (currentZoomState.nativeW || 680) + "px";
-        imgEl.style.height = "auto";
-        imgEl.style.borderRadius = "10px";
+        roleEl.textContent = "拡大・ドラッグ移動・全画面表示対応";
         ctrlEl.innerHTML = "";
+        loadZoomableImage(imgEl, ARGOS_AVATAR_ASSETS[currentZoomState.groupKey] || "", currentZoomState.nativeW || 680);
     }
 }
 
