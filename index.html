@@ -1,9 +1,10 @@
 <!DOCTYPE html>
+<!-- PROJECT ARGOS v0.916 (v0.915統合＋全4名設定画対応済) -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>PROJECT ARGOS v0.914</title>
+<title>PROJECT ARGOS v0.916</title>
 
 <!-- PWA / マルチデバイスアプリ化設定 -->
 <link rel="manifest" href="manifest.json">
@@ -1202,7 +1203,7 @@ summary{
 
 <body>
 
-<h1>PROJECT <span id="argosSecretTrigger" onclick="toggleSecretMode()" style="cursor:pointer;">ARGOS</span> v0.914</h1>
+<h1>PROJECT <span id="argosSecretTrigger" onclick="toggleSecretMode()" style="cursor:pointer;">ARGOS</span> v0.916</h1>
 <div class="slogan">「判断を委ねない。判断を強化する。」</div>
 
 <div class="status-bar-group">
@@ -4552,7 +4553,7 @@ function downloadJSON(){
     }
 
     const backupPayload = {
-        version: "v0.914",
+        version: "v0.916",
         exportedAt: new Date().toISOString(),
         records: historyData,
         knowledgeBase: knowledgeBaseData,
@@ -4563,7 +4564,7 @@ function downloadJSON(){
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "ARGOS_DATA_v0914.json";
+    link.download = "ARGOS_DATA_v0916.json";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -4615,7 +4616,7 @@ function downloadReportTXT(){
     }
 
     const now = new Date().toLocaleString("ja-JP");
-    let text = `PROJECT ARGOS REPORT (v0.914)\n出力日時: ${now}\n総記録数: ${historyData.length}件 / ナレッジベース: ${knowledgeBaseData.length}件\n========================================\n\n`;
+    let text = `PROJECT ARGOS REPORT (v0.916)\n出力日時: ${now}\n総記録数: ${historyData.length}件 / ナレッジベース: ${knowledgeBaseData.length}件\n========================================\n\n`;
 
     historyData.forEach(item => {
         const followUpReport = (Array.isArray(item.followUps) && item.followUps.length > 0)
@@ -4677,7 +4678,7 @@ function escapeHtml(str){
 // ==========================================
 const ARGOS_AVATAR_ASSETS = (window.ARGOS_AVATAR_ASSETS && typeof window.ARGOS_AVATAR_ASSETS === "object")
     ? window.ARGOS_AVATAR_ASSETS
-    : { disguise: {}, human: {}, cards: {}, groupDisguise: "", groupHuman1: "", groupHuman2: "" };
+    : { disguise: {}, human: {}, cards: {}, extraCards: {}, groupDisguise: "", groupHuman1: "", groupHuman2: "" };
 const HAS_AVATAR_ASSETS = Boolean(window.ARGOS_AVATAR_ASSETS && window.ARGOS_AVATAR_ASSETS.human);
 
 const EMOTION_META = {
@@ -4759,7 +4760,7 @@ let agentThinkingState = {
     atlas: false
 };
 
-let currentZoomState = null; // { type: 'face'|'card'|'group', role, emotion, groupKey }
+let currentZoomState = null; // { type: 'face'|'card'|'group', role, emotion, cardIdx, groupKey }
 
 function initAvatarSystem(){
     const savedVis = localStorage.getItem(STORAGE_KEY_AVATAR_VISIBLE);
@@ -4932,7 +4933,7 @@ function renderSpecialGallery(){
             ${emoPillsHtml}
             <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
                 <button type="button" class="copy-btn" style="margin:0; padding:5px 10px; font-size:11px;" onclick="openGalleryFaceZoom('${role}')">🔍 拡大表示</button>
-                ${isSecretHumanForm ? `<button type="button" class="retry-btn" style="margin:0; padding:5px 10px; font-size:11px;" onclick="openGalleryCardZoom('${role}')">🃏 全身カード</button>` : ""}
+                ${isSecretHumanForm ? (() => { const cnt = getCardEntries(role).length; return `<button type="button" class="retry-btn" style="margin:0; padding:5px 10px; font-size:11px;" onclick="openGalleryCardZoom('${role}', 0)">🃏 全身画像${cnt > 1 ? ` (${cnt}枚)` : ""}</button>`; })() : ""}
             </div>
         </div>`;
     }).join("");
@@ -4972,10 +4973,41 @@ function openGalleryFaceZoom(role){
     document.getElementById("galleryZoomModal").classList.add("open");
 }
 
-function openGalleryCardZoom(role){
-    currentZoomState = { type: "card", role };
+// v0.915〜v0.916: 全4メンバー複数枚の全身画像・設定画切替対応（cards[role] + extraCards[role]）
+function getCardEntries(role){
+    const list = [];
+    if(ARGOS_AVATAR_ASSETS.cards && ARGOS_AVATAR_ASSETS.cards[role]){
+        list.push({ label: "全身カード", src: ARGOS_AVATAR_ASSETS.cards[role], nativeW: 320 });
+    }
+    const extras = (ARGOS_AVATAR_ASSETS.extraCards && Array.isArray(ARGOS_AVATAR_ASSETS.extraCards[role]))
+        ? ARGOS_AVATAR_ASSETS.extraCards[role]
+        : [];
+    extras.forEach(item => {
+        if(item && item.src){
+            list.push({
+                label: item.label || "設定画",
+                src: item.src,
+                nativeW: item.nativeW || 960
+            });
+        }
+    });
+    return list;
+}
+
+function openGalleryCardZoom(role, cardIdx = 0){
+    const list = getCardEntries(role);
+    const safeIdx = (cardIdx >= 0 && cardIdx < list.length) ? cardIdx : 0;
+    currentZoomState = { type: "card", role, cardIdx: safeIdx };
     updateZoomModalContent();
     document.getElementById("galleryZoomModal").classList.add("open");
+}
+
+function setZoomCardIndex(idx){
+    if(!currentZoomState || currentZoomState.type !== "card") return;
+    const list = getCardEntries(currentZoomState.role);
+    if(idx < 0 || idx >= list.length) return;
+    currentZoomState.cardIdx = idx;
+    updateZoomModalContent();
 }
 
 function openGalleryGroupZoom(groupKey, title, nativeW){
@@ -5027,7 +5059,7 @@ function updateZoomModalContent(){
                         return `<button type="button" class="gallery-emo-pill ${emo === e ? "active" : ""}" onclick="setZoomEmotion('${e}')">${m.short}</button>`;
                     }).join("")}
                 </div>
-                <button type="button" class="retry-btn" style="margin:0; font-size:12px;" onclick="openGalleryCardZoom('${role}')">🃏 全身キャラクターカードを見る</button>
+                <button type="button" class="retry-btn" style="margin:0; font-size:12px;" onclick="openGalleryCardZoom('${role}', 0)">🃏 全身画像・設定画を見る${getCardEntries(role).length > 1 ? ` (${getCardEntries(role).length}枚)` : ""}</button>
             `;
         } else {
             ctrlEl.innerHTML = `<div style="font-size:12px; color:#8b949e;">原寸サイズ（240×240px）で表示中</div>`;
@@ -5035,13 +5067,26 @@ function updateZoomModalContent(){
     } else if(currentZoomState.type === "card"){
         const role = currentZoomState.role;
         const prof = MEMBER_PROFILES[role];
-        titleEl.textContent = `${prof.code} ${prof.name}（全身設定カード）`;
+        const cardList = getCardEntries(role);
+        const safeIdx = (currentZoomState.cardIdx >= 0 && currentZoomState.cardIdx < cardList.length) ? currentZoomState.cardIdx : 0;
+        const activeCard = cardList[safeIdx] || { label: "全身カード", src: "", nativeW: 320 };
+
+        titleEl.textContent = cardList.length > 1
+            ? `${prof.code} ${prof.name} — ${activeCard.label} (${safeIdx + 1}/${cardList.length})`
+            : `${prof.code} ${prof.name}（全身設定カード）`;
         roleEl.textContent = prof.role;
-        imgEl.src = (ARGOS_AVATAR_ASSETS.cards && ARGOS_AVATAR_ASSETS.cards[role]) || "";
-        imgEl.style.width = "320px";
+        imgEl.src = activeCard.src || "";
+        imgEl.style.width = (activeCard.nativeW || 320) + "px";
         imgEl.style.height = "auto";
         imgEl.style.borderRadius = "10px";
-        ctrlEl.innerHTML = `<button type="button" class="copy-btn" style="margin:0; font-size:12px;" onclick="openGalleryFaceZoom('${role}')">😊 顔アップ＆表情一覧へ戻る</button>`;
+
+        const cardPillsHtml = cardList.length > 1
+            ? `<div class="gallery-emo-pills" style="margin-bottom:8px;">
+                ${cardList.map((c, i) => `<button type="button" class="gallery-emo-pill ${i === safeIdx ? "active" : ""}" onclick="setZoomCardIndex(${i})">${escapeHtml(c.label)}</button>`).join("")}
+               </div>`
+            : "";
+
+        ctrlEl.innerHTML = `${cardPillsHtml}<button type="button" class="copy-btn" style="margin:0; font-size:12px;" onclick="openGalleryFaceZoom('${role}')">😊 顔アップ＆表情一覧へ戻る</button>`;
     } else if(currentZoomState.type === "group"){
         titleEl.textContent = currentZoomState.title || "ARGOS ギャラリー";
         roleEl.textContent = "原寸サイズ表示（画質劣化なし）";
