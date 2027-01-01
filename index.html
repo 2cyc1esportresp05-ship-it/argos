@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- PROJECT ARGOS v0.918 (Firebase Authentication メール／パスワード認証保護対応済) -->
+<!-- PROJECT ARGOS v0.919 (高画質 全身カード＆衣装三面図更新・Firebase Auth対応済) -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>PROJECT ARGOS v0.918</title>
+<title>PROJECT ARGOS v0.919</title>
 
 <!-- PWA / マルチデバイスアプリ化設定 -->
 <link rel="manifest" href="manifest.json">
@@ -1409,7 +1409,7 @@ summary{
 
 <body>
 
-<h1>PROJECT <span id="argosSecretTrigger" onclick="toggleSecretMode()" style="cursor:pointer;">ARGOS</span> v0.918</h1>
+<h1>PROJECT <span id="argosSecretTrigger" onclick="toggleSecretMode()" style="cursor:pointer;">ARGOS</span> v0.919</h1>
 <div class="slogan">「判断を委ねない。判断を強化する。」</div>
 
 <div class="status-bar-group">
@@ -1965,7 +1965,7 @@ placeholder="4人の会話・議論を踏まえ、自分の考えや今日の記
     <p style="color:#8b949e;">履歴はまだありません</p>
 </div>
 
-<!-- 画像アセット外部読み込み（同じフォルダの avatars.js を参照・file:// と http:// の両対応） -->
+<!-- 画像アセット外部読み込み（v0.919 統合版 avatars.js を参照・file:// と http:// の両対応） -->
 <script src="./avatars.js"></script>
 
 <script>
@@ -4930,7 +4930,7 @@ function downloadJSON(){
     }
 
     const backupPayload = {
-        version: "v0.918",
+        version: "v0.919",
         exportedAt: new Date().toISOString(),
         records: historyData,
         knowledgeBase: knowledgeBaseData,
@@ -4941,7 +4941,7 @@ function downloadJSON(){
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "ARGOS_DATA_v0918.json";
+    link.download = "ARGOS_DATA_v0919.json";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -4993,7 +4993,7 @@ function downloadReportTXT(){
     }
 
     const now = new Date().toLocaleString("ja-JP");
-    let text = `PROJECT ARGOS REPORT (v0.918)\n出力日時: ${now}\n総記録数: ${historyData.length}件 / ナレッジベース: ${knowledgeBaseData.length}件\n========================================\n\n`;
+    let text = `PROJECT ARGOS REPORT (v0.919)\n出力日時: ${now}\n総記録数: ${historyData.length}件 / ナレッジベース: ${knowledgeBaseData.length}件\n========================================\n\n`;
 
     historyData.forEach(item => {
         const followUpReport = (Array.isArray(item.followUps) && item.followUps.length > 0)
@@ -5055,7 +5055,7 @@ function escapeHtml(str){
 // ==========================================
 const ARGOS_AVATAR_ASSETS = (window.ARGOS_AVATAR_ASSETS && typeof window.ARGOS_AVATAR_ASSETS === "object")
     ? window.ARGOS_AVATAR_ASSETS
-    : { disguise: {}, human: {}, cards: {}, extraCards: {}, groupDisguise: "", groupHuman1: "", groupHuman2: "" };
+    : { disguise: {}, human: {}, cards: {}, cardMeta: {}, extraCards: {}, groupDisguise: "", groupHuman1: "", groupHuman2: "" };
 const HAS_AVATAR_ASSETS = Boolean(window.ARGOS_AVATAR_ASSETS && window.ARGOS_AVATAR_ASSETS.human);
 
 const EMOTION_META = {
@@ -5735,11 +5735,17 @@ function openGalleryFaceZoom(role){
     updateZoomModalContent();
 }
 
-// v0.915〜v0.917: 全4メンバー複数枚の全身画像・設定画切替対応（cards[role] + extraCards[role]）
+// v0.915〜v0.919: 全4メンバー複数枚の全身画像・設定画切替対応（cards[role] + cardMeta + extraCards[role]）
 function getCardEntries(role){
     const list = [];
     if(ARGOS_AVATAR_ASSETS.cards && ARGOS_AVATAR_ASSETS.cards[role]){
-        list.push({ label: "全身カード", src: ARGOS_AVATAR_ASSETS.cards[role], nativeW: 320 });
+        const meta = (ARGOS_AVATAR_ASSETS.cardMeta && ARGOS_AVATAR_ASSETS.cardMeta[role]) || {};
+        list.push({
+            label: meta.label || "全身カード",
+            src: ARGOS_AVATAR_ASSETS.cards[role],
+            nativeW: meta.nativeW || 320,
+            nativeH: meta.nativeH || 0
+        });
     }
     const extras = (ARGOS_AVATAR_ASSETS.extraCards && Array.isArray(ARGOS_AVATAR_ASSETS.extraCards[role]))
         ? ARGOS_AVATAR_ASSETS.extraCards[role]
@@ -5749,7 +5755,8 @@ function getCardEntries(role){
             list.push({
                 label: item.label || "設定画",
                 src: item.src,
-                nativeW: item.nativeW || 1536
+                nativeW: item.nativeW || 1536,
+                nativeH: item.nativeH || 0
             });
         }
     });
@@ -5797,13 +5804,16 @@ function setZoomEmotion(emo){
     updateZoomModalContent();
 }
 
-function loadZoomableImage(imgEl, src, fallbackNatW){
+function loadZoomableImage(imgEl, src, fallbackNatW, fallbackNatH = 0, onLoaded = null){
     const token = ++zoomLoadToken;
     const finishFit = () => {
         if(token !== zoomLoadToken || !isZoomViewerActive) return;
         zoomNatW = imgEl.naturalWidth || fallbackNatW || 1536;
-        zoomNatH = imgEl.naturalHeight || Math.round(zoomNatW * 2 / 3);
+        zoomNatH = imgEl.naturalHeight || fallbackNatH || Math.round(zoomNatW * 2 / 3);
         applyZoomFit();
+        if(typeof onLoaded === "function"){
+            onLoaded(zoomNatW, zoomNatH);
+        }
     };
     imgEl.onload = finishFit;
     imgEl.style.borderRadius = "8px";
@@ -5860,12 +5870,15 @@ function updateZoomModalContent(){
         const prof = MEMBER_PROFILES[role];
         const cardList = getCardEntries(role);
         const safeIdx = (currentZoomState.cardIdx >= 0 && currentZoomState.cardIdx < cardList.length) ? currentZoomState.cardIdx : 0;
-        const activeCard = cardList[safeIdx] || { label: "全身カード", src: "", nativeW: 320 };
+        const activeCard = cardList[safeIdx] || { label: "全身カード", src: "", nativeW: 320, nativeH: 0 };
 
         titleEl.textContent = cardList.length > 1
             ? `${prof.code} ${prof.name} — ${activeCard.label} (${safeIdx + 1}/${cardList.length})`
             : `${prof.code} ${prof.name}（全身設定カード）`;
-        roleEl.textContent = `${prof.role}（原寸 ${activeCard.nativeW || 1536}px幅）`;
+        const initResLabel = (activeCard.nativeW && activeCard.nativeH)
+            ? `${activeCard.nativeW}×${activeCard.nativeH}px`
+            : `${activeCard.nativeW || 1536}px幅`;
+        roleEl.textContent = `${prof.role}（原寸 ${initResLabel}）`;
 
         if(topTabs){
             if(cardList.length > 1){
@@ -5880,7 +5893,9 @@ function updateZoomModalContent(){
         }
 
         ctrlEl.innerHTML = `<button type="button" class="copy-btn" style="margin:0; font-size:12px;" onclick="openGalleryFaceZoom('${role}')">😊 顔アップ＆表情一覧へ戻る</button>`;
-        loadZoomableImage(imgEl, activeCard.src || "", activeCard.nativeW || 1536);
+        loadZoomableImage(imgEl, activeCard.src || "", activeCard.nativeW || 1536, activeCard.nativeH || 0, (w, h) => {
+            roleEl.textContent = `${prof.role}（原寸 ${w}×${h}px）`;
+        });
     } else if(currentZoomState.type === "group"){
         setZoomViewerChrome(true);
         if(topTabs){
