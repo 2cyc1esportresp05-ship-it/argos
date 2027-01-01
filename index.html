@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- PROJECT ARGOS v0.917 (設定画・衣装三面図 自在ズーム＆パン＋1536×1024高画質化対応済) -->
+<!-- PROJECT ARGOS v0.918 (Firebase Authentication メール／パスワード認証保護対応済) -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>PROJECT ARGOS v0.917</title>
+<title>PROJECT ARGOS v0.918</title>
 
 <!-- PWA / マルチデバイスアプリ化設定 -->
 <link rel="manifest" href="manifest.json">
@@ -18,6 +18,7 @@
 <!-- Firebase SDK (Compat版) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
 <style>
 
@@ -46,7 +47,7 @@ h1{
     font-size:14px;
 }
 
-textarea, select, input[type="text"], input[type="password"]{
+textarea, select, input[type="text"], input[type="password"], input[type="email"]{
     width:100%;
     padding:12px;
     font-size:16px;
@@ -1408,7 +1409,7 @@ summary{
 
 <body>
 
-<h1>PROJECT <span id="argosSecretTrigger" onclick="toggleSecretMode()" style="cursor:pointer;">ARGOS</span> v0.917</h1>
+<h1>PROJECT <span id="argosSecretTrigger" onclick="toggleSecretMode()" style="cursor:pointer;">ARGOS</span> v0.918</h1>
 <div class="slogan">「判断を委ねない。判断を強化する。」</div>
 
 <div class="status-bar-group">
@@ -1451,7 +1452,7 @@ summary{
 </details>
 
 <details style="border-left-color:#3fb950;">
-    <summary style="color:#3fb950;">☁ 3台クラウド自動同期設定（Firebase 無料枠）</summary>
+    <summary style="color:#3fb950;">☁ 3台クラウド自動同期設定（Firebase 無料枠・認証保護）</summary>
     <div style="margin-top:10px; font-size:13px; color:#c9d1d9; line-height:1.6;">
         Windows / Android / iPhone で記憶とナレッジベースをリアルタイム同期します。<br>
         <b>① Firebase設定コード（firebaseConfig = { ... } を丸ごと貼り付け）：</b>
@@ -1459,8 +1460,15 @@ summary{
         <br><br>
         <b>② 司令官専用の同期パスコード（3台で同じ合言葉を入力）：</b>
         <input type="text" id="syncRoomIdInput" style="margin-top:4px;" placeholder="例：argos-takaaki-2026（他人に推測されない文字列）">
+        <br><br>
+        <b>③ 本人確認ログイン（パスワードは端末に保存されません）：</b>
+        <div id="cloudAuthStatus" style="margin:4px 0 6px; font-size:12px; color:#8b949e;">🔒 認証ステータス：未ログイン</div>
+        <input type="email" id="cloudAuthEmail" autocomplete="username" style="margin-top:4px;" placeholder="登録したメールアドレス">
+        <input type="password" id="cloudAuthPassword" autocomplete="current-password" style="margin-top:6px;" placeholder="パスワード">
         <br>
-        <button class="primary-btn" onclick="saveAndConnectCloud()">クラウド同期を保存＆接続</button>
+        <button id="cloudLoginBtn" class="primary-btn" onclick="loginAndConnectCloud()">🔐 ログイン＆同期開始</button>
+        <button onclick="logoutCloud()">ログアウト</button>
+        <button onclick="saveAndConnectCloud()">設定を保存</button>
         <button onclick="pushLocalToCloud()">今の端末の履歴＆ナレッジをクラウドへ送信</button>
         <button class="danger-btn" onclick="disconnectCloud()">クラウド連携を解除</button>
     </div>
@@ -2110,9 +2118,12 @@ let gallerySelectedEmotions = {
 
 // Firebase同期用変数
 let db = null;
+let auth = null;
 let syncRoomId = "";
+let attachedRoomId = "";
 let unsubscribeSnapshot = null;
 let unsubscribeKbSnapshot = null;
+let unsubscribeAuth = null;
 
 // Gemini API設定
 let geminiApiKey = "";
@@ -3029,7 +3040,7 @@ async function saveKnowledgeItem() {
 }
 
 async function persistKnowledgeDoc(kbItem) {
-    if (!db || !syncRoomId) return;
+    if (!db || !syncRoomId || !auth || !auth.currentUser) return;
     try {
         await db.collection("argos_sync").doc(syncRoomId).collection("knowledge_base").doc(kbItem.id).set(kbItem);
     } catch (err) {
@@ -3043,7 +3054,7 @@ async function deleteKnowledgeItem(id) {
     localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(knowledgeBaseData));
     renderKnowledgeList();
 
-    if (db && syncRoomId) {
+    if (db && syncRoomId && auth && auth.currentUser) {
         try {
             await db.collection("argos_sync").doc(syncRoomId).collection("knowledge_base").doc(id).delete();
         } catch (err) {
@@ -4255,24 +4266,60 @@ function parseFirebaseConfig(rawText){
     return { apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId };
 }
 
-function saveAndConnectCloud(){
+function updateCloudAuthUI(user){
+    const el = document.getElementById("cloudAuthStatus");
+    if(!el) return;
+    if(user){
+        el.textContent = `✅ 認証ステータス：ログイン中（${user.email || "認証済み"}）`;
+        el.style.color = "#3fb950";
+    } else {
+        el.textContent = "🔒 認証ステータス：未ログイン";
+        el.style.color = "#8b949e";
+    }
+}
+
+function detachFirestoreListeners(){
+    if(unsubscribeSnapshot){
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+    }
+    if(unsubscribeKbSnapshot){
+        unsubscribeKbSnapshot();
+        unsubscribeKbSnapshot = null;
+    }
+    attachedRoomId = "";
+}
+
+function getAuthErrorMessage(err){
+    const code = (err && err.code) || "";
+    if(code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found"){
+        return "メールアドレスまたはパスワードが違います。";
+    }
+    if(code === "auth/invalid-email") return "メールアドレスの形式が正しくありません。";
+    if(code === "auth/too-many-requests") return "試行回数が多すぎます。少し時間を置いて試してください。";
+    if(code === "auth/unauthorized-domain") return "Firebase Consoleの承認済みドメインにこのURLのドメインを追加してください。";
+    if(code === "auth/network-request-failed") return "通信エラーです。ネット接続を確認してください。";
+    if(code === "auth/operation-not-supported-in-this-environment") return "この環境では認証セッションを保持できません。https:// のWeb版URLから開いてください。";
+    return (err && err.message) || code || "不明なエラー";
+}
+
+function readAndSaveCloudInputs(){
     const rawConfig = document.getElementById("firebaseConfigInput").value.trim();
     const roomId = document.getElementById("syncRoomIdInput").value.trim();
 
     if(!rawConfig || !roomId){
         alert("Firebase設定コードと、同期パスコードの両方を入力してください。");
-        return;
+        return null;
     }
-
     if(roomId.length < 8){
         alert("セキュリティのため、同期パスコードは8文字以上の推測されにくい文字列にしてください。");
-        return;
+        return null;
     }
 
     const parsedConfig = parseFirebaseConfig(rawConfig);
     if(!parsedConfig){
         alert("Firebase設定コードから apiKey または projectId を読み取れませんでした。Firebaseのコードをそのまま貼り付けてください。");
-        return;
+        return null;
     }
 
     localStorage.setItem(STORAGE_KEY_CLOUD, JSON.stringify({
@@ -4280,8 +4327,71 @@ function saveAndConnectCloud(){
         config: parsedConfig,
         roomId: roomId
     }));
+    return { config: parsedConfig, roomId: roomId };
+}
 
-    initFirebaseSync(parsedConfig, roomId, true);
+function saveAndConnectCloud(){
+    const saved = readAndSaveCloudInputs();
+    if(!saved) return;
+    initFirebaseSync(saved.config, saved.roomId, true);
+}
+
+async function loginAndConnectCloud(){
+    const saved = readAndSaveCloudInputs();
+    if(!saved) return;
+
+    const email = document.getElementById("cloudAuthEmail").value.trim();
+    const password = document.getElementById("cloudAuthPassword").value;
+    if(!email || !password){
+        alert("③のメールアドレスとパスワードを入力してください。");
+        return;
+    }
+
+    const loginBtn = document.getElementById("cloudLoginBtn");
+    if(loginBtn){
+        loginBtn.disabled = true;
+        loginBtn.textContent = "⏳ ログイン中...";
+    }
+
+    try {
+        initFirebaseSync(saved.config, saved.roomId, false);
+        if(!auth){
+            alert("Firebase認証の初期化に失敗しました。設定コードを確認してください。");
+            return;
+        }
+        await auth.signInWithEmailAndPassword(email, password);
+        document.getElementById("cloudAuthPassword").value = "";
+        updateCloudAuthUI(auth.currentUser);
+        if(auth.currentUser){
+            attachFirestoreListeners(saved.roomId);
+        }
+        alert("ログインしました！3台リアルタイム同期を開始します。");
+    } catch(err) {
+        console.error("ログインエラー:", err);
+        alert("ログインに失敗しました：
+" + getAuthErrorMessage(err));
+    } finally {
+        if(loginBtn){
+            loginBtn.disabled = false;
+            loginBtn.textContent = "🔐 ログイン＆同期開始";
+        }
+    }
+}
+
+async function logoutCloud(){
+    detachFirestoreListeners();
+    try {
+        if(auth) await auth.signOut();
+    } catch(err) {
+        console.error("ログアウトエラー:", err);
+    }
+    updateCloudAuthUI(null);
+    const statusBar = document.getElementById("syncStatusBar");
+    if(statusBar){
+        statusBar.textContent = "🔒 クラウド同期：ログアウト中／ログイン待機中（同期設定の③からログインしてください）";
+        statusBar.classList.remove("sync-connected");
+    }
+    alert("ログアウトしました。（端末内のデータは残っています）");
 }
 
 function initFirebaseSync(config, roomId, isManualConnect){
@@ -4291,73 +4401,110 @@ function initFirebaseSync(config, roomId, isManualConnect){
             firebase.initializeApp(config);
         }
         db = firebase.firestore();
+        auth = firebase.auth();
         syncRoomId = roomId;
 
-        if(unsubscribeSnapshot){
-            unsubscribeSnapshot();
-        }
-        if(unsubscribeKbSnapshot){
-            unsubscribeKbSnapshot();
+        if(unsubscribeAuth){
+            unsubscribeAuth();
+            unsubscribeAuth = null;
         }
 
-        statusBar.textContent = "☁ クラウド同期に接続中...";
-
-        unsubscribeSnapshot = db.collection("argos_sync").doc(syncRoomId).onSnapshot((doc) => {
-            statusBar.textContent = `☁ 3台クラウド自動同期 ON（ルーム: ${syncRoomId.slice(0, 4)}***）`;
-            statusBar.classList.add("sync-connected");
-
-            if(doc.exists){
-                const data = doc.data();
-                if(Array.isArray(data.records)){
-                    historyData = data.records;
-                    localStorage.setItem(STORAGE_KEY_JSON, JSON.stringify(historyData));
-                    renderHistory();
+        unsubscribeAuth = auth.onAuthStateChanged((user) => {
+            updateCloudAuthUI(user);
+            if(user){
+                attachFirestoreListeners(syncRoomId);
+            } else {
+                detachFirestoreListeners();
+                if(statusBar){
+                    statusBar.textContent = "🔒 クラウド同期：ログアウト中／ログイン待機中（同期設定の③からログインしてください）";
+                    statusBar.classList.remove("sync-connected");
                 }
-                if(Array.isArray(data.loungeRecords)){
-                    loungeHistoryData = data.loungeRecords;
-                    localStorage.setItem(STORAGE_KEY_LOUNGE, JSON.stringify(loungeHistoryData));
-                }
-            } else if(historyData.length > 0 || loungeHistoryData.length > 0) {
-                syncToCloud();
             }
-        }, (error) => {
-            console.error(error);
-            statusBar.textContent = "⚠ クラウド同期エラー：Firebaseのルールや設定を確認してください";
-            statusBar.classList.remove("sync-connected");
         });
 
-        unsubscribeKbSnapshot = db.collection("argos_sync").doc(syncRoomId).collection("knowledge_base")
-            .onSnapshot((snapshot) => {
-                if (!snapshot.empty) {
-                    const cloudItems = [];
-                    snapshot.forEach(doc => {
-                        cloudItems.push(doc.data());
-                    });
-                    cloudItems.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
-                    knowledgeBaseData = cloudItems;
-                    localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(knowledgeBaseData));
-                    renderKnowledgeList();
-                } else if (knowledgeBaseData.length > 0) {
-                    knowledgeBaseData.forEach(item => persistKnowledgeDoc(item));
-                }
-            }, (err) => {
-                console.error("ナレッジベース同期エラー:", err);
-            });
-
         if(isManualConnect){
-            alert("クラウド同期に接続しました！履歴とナレッジベースの両方が3台でリアルタイム同期されます。");
+            if(auth.currentUser){
+                attachFirestoreListeners(syncRoomId);
+                alert("設定を保存し、同期を更新しました。");
+            } else {
+                alert("設定を保存しました。続いて③にメールとパスワードを入力し「ログイン＆同期開始」を押してください。");
+            }
         }
     } catch(err) {
         console.error(err);
-        statusBar.textContent = "⚠ Firebase初期化エラー：設定コードを確認してください";
-        statusBar.classList.remove("sync-connected");
+        if(statusBar){
+            statusBar.textContent = "⚠ Firebase初期化エラー：設定コードを確認してください";
+            statusBar.classList.remove("sync-connected");
+        }
     }
+}
+
+function attachFirestoreListeners(roomId){
+    const statusBar = document.getElementById("syncStatusBar");
+    if(!db || !roomId || !auth || !auth.currentUser) return;
+    if(attachedRoomId === roomId && unsubscribeSnapshot && unsubscribeKbSnapshot) return;
+
+    detachFirestoreListeners();
+    attachedRoomId = roomId;
+    if(statusBar){
+        statusBar.textContent = "☁ クラウド同期に接続中...";
+    }
+
+    unsubscribeSnapshot = db.collection("argos_sync").doc(roomId).onSnapshot((doc) => {
+        statusBar.textContent = `☁ 3台クラウド自動同期 ON（認証済 / ルーム: ${roomId.slice(0, 4)}***）`;
+        statusBar.classList.add("sync-connected");
+
+        if(doc.exists){
+            const data = doc.data();
+            if(Array.isArray(data.records)){
+                historyData = data.records;
+                localStorage.setItem(STORAGE_KEY_JSON, JSON.stringify(historyData));
+                renderHistory();
+            }
+            if(Array.isArray(data.loungeRecords)){
+                loungeHistoryData = data.loungeRecords;
+                localStorage.setItem(STORAGE_KEY_LOUNGE, JSON.stringify(loungeHistoryData));
+            }
+        } else if(historyData.length > 0 || loungeHistoryData.length > 0) {
+            syncToCloud();
+        }
+    }, (error) => {
+        console.error(error);
+        attachedRoomId = "";
+        statusBar.textContent = (error && error.code === "permission-denied")
+            ? "⚠ 権限エラー：RulesのUID設定またはログインアカウントを確認してください"
+            : "⚠ クラウド同期エラー：Firebaseのルールや設定を確認してください";
+        statusBar.classList.remove("sync-connected");
+    });
+
+    unsubscribeKbSnapshot = db.collection("argos_sync").doc(roomId).collection("knowledge_base")
+        .onSnapshot((snapshot) => {
+            if (!snapshot.empty) {
+                const cloudItems = [];
+                snapshot.forEach(doc => {
+                    cloudItems.push(doc.data());
+                });
+                cloudItems.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+                knowledgeBaseData = cloudItems;
+                localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(knowledgeBaseData));
+                renderKnowledgeList();
+            } else if (knowledgeBaseData.length > 0) {
+                knowledgeBaseData.forEach(item => persistKnowledgeDoc(item));
+            }
+        }, (err) => {
+            console.error("ナレッジベース同期エラー:", err);
+            attachedRoomId = "";
+            if(statusBar && err && err.code === "permission-denied"){
+                statusBar.textContent = "⚠ 権限エラー：ナレッジ同期が拒否されました（UIDを確認してください）";
+                statusBar.classList.remove("sync-connected");
+            }
+        });
 }
 
 // v0.914: Firestore 1ドキュメント上限(1 MiB = 1,048,576 bytes)の容量チェック＆エラー画面通知を追加
 // ※既存3台同期との互換性を保つため保存構造（records配列）は維持。将来的に上限へ近づいた場合はサブコレクション化を検討
 async function syncToCloud(){
-    if(!db || !syncRoomId) return;
+    if(!db || !syncRoomId || !auth || !auth.currentUser) return;
     const statusBar = document.getElementById("syncStatusBar");
     const payload = {
         records: historyData,
@@ -4379,7 +4526,7 @@ async function syncToCloud(){
         await db.collection("argos_sync").doc(syncRoomId).set(payload);
         if(statusBar && byteSize < 980 * 1024){
             const warnNote = (byteSize >= 800 * 1024) ? " ⚠容量注意" : "";
-            statusBar.textContent = `☁ 3台クラウド自動同期 ON（ルーム: ${syncRoomId.slice(0, 4)}*** / ${kbStr} KB${warnNote}）`;
+            statusBar.textContent = `☁ 3台クラウド自動同期 ON（認証済 / ルーム: ${syncRoomId.slice(0, 4)}*** / ${kbStr} KB${warnNote}）`;
             statusBar.classList.add("sync-connected");
         }
     } catch(err) {
@@ -4392,8 +4539,8 @@ async function syncToCloud(){
 }
 
 async function pushLocalToCloud(){
-    if(!db || !syncRoomId){
-        alert("先に「クラウド同期を保存＆接続」を押してください。");
+    if(!db || !syncRoomId || !auth || !auth.currentUser){
+        alert("先に③でログイン＆同期開始を押してください。");
         return;
     }
     if(confirm(`現在この端末にある履歴（${historyData.length}件）とナレッジベース（${knowledgeBaseData.length}件）をクラウドへ送信しますか？`)){
@@ -4407,11 +4554,19 @@ async function pushLocalToCloud(){
 
 function disconnectCloud(){
     if(confirm("クラウド連携を解除しますか？（端末内の履歴・ナレッジは残ります）")){
-        if(unsubscribeSnapshot) unsubscribeSnapshot();
-        if(unsubscribeKbSnapshot) unsubscribeKbSnapshot();
+        detachFirestoreListeners();
+        if(unsubscribeAuth){
+            unsubscribeAuth();
+            unsubscribeAuth = null;
+        }
+        if(auth){
+            auth.signOut().catch(() => {});
+        }
         db = null;
+        auth = null;
         syncRoomId = "";
         localStorage.removeItem(STORAGE_KEY_CLOUD);
+        updateCloudAuthUI(null);
         const statusBar = document.getElementById("syncStatusBar");
         statusBar.textContent = "☁ 同期ステータス：ローカル保存モード";
         statusBar.classList.remove("sync-connected");
@@ -4631,7 +4786,7 @@ async function saveCouncil(){
 
     document.getElementById("commanderDecision").value = "";
     document.getElementById("pinOnSaveCheckbox").checked = false;
-    alert((shouldPin ? "📌 重要記憶に固定して" : "") + "記録しました！" + (db ? "（クラウドへも自動同期完了）" : ""));
+    alert((shouldPin ? "📌 重要記憶に固定して" : "") + "記録しました！" + ((db && auth && auth.currentUser) ? "（クラウドへも自動同期完了）" : "（端末内に保存しました。クラウド同期はログイン後に有効になります）"));
 }
 
 async function saveAllData(){
@@ -4776,7 +4931,7 @@ function downloadJSON(){
     }
 
     const backupPayload = {
-        version: "v0.917",
+        version: "v0.918",
         exportedAt: new Date().toISOString(),
         records: historyData,
         knowledgeBase: knowledgeBaseData,
@@ -4787,7 +4942,7 @@ function downloadJSON(){
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "ARGOS_DATA_v0917.json";
+    link.download = "ARGOS_DATA_v0918.json";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -4839,7 +4994,7 @@ function downloadReportTXT(){
     }
 
     const now = new Date().toLocaleString("ja-JP");
-    let text = `PROJECT ARGOS REPORT (v0.917)\n出力日時: ${now}\n総記録数: ${historyData.length}件 / ナレッジベース: ${knowledgeBaseData.length}件\n========================================\n\n`;
+    let text = `PROJECT ARGOS REPORT (v0.918)\n出力日時: ${now}\n総記録数: ${historyData.length}件 / ナレッジベース: ${knowledgeBaseData.length}件\n========================================\n\n`;
 
     historyData.forEach(item => {
         const followUpReport = (Array.isArray(item.followUps) && item.followUps.length > 0)
