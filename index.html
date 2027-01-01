@@ -4368,8 +4368,7 @@ async function loginAndConnectCloud(){
         alert("ログインしました！3台リアルタイム同期を開始します。");
     } catch(err) {
         console.error("ログインエラー:", err);
-        alert("ログインに失敗しました：
-" + getAuthErrorMessage(err));
+        alert("ログインに失敗しました：\n" + getAuthErrorMessage(err));
     } finally {
         if(loginBtn){
             loginBtn.disabled = false;
